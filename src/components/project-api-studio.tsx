@@ -12,6 +12,7 @@ import {
   XIcon,
   GripVerticalIcon,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
@@ -29,6 +30,7 @@ import type {
   ResponseDefinition,
   FieldType,
 } from "@/lib/mock-data";
+import type { RouteEditorData } from "@/components/route-notion-editor";
 import {
   createHeaderId,
   createParamId,
@@ -40,7 +42,6 @@ import {
   jsonToFields,
   fieldsToJson,
   mergeFieldsMeta,
-  syncPathParams,
 } from "@/lib/field-utils";
 
 // ─── Constants ─────────────────────────────────────────────────────────────────
@@ -137,7 +138,16 @@ const LANGUAGES: { id: CodeLang; label: string }[] = [
 ];
 
 type Tab = "code" | "form";
-type PanelView = "history" | "settings" | null;
+type PanelView = "history" | null;
+type StudioView = "route" | "settings";
+
+const RouteNotionEditor = dynamic(
+  () =>
+    import("@/components/route-notion-editor").then(
+      (mod) => mod.RouteNotionEditor,
+    ),
+  { ssr: false },
+);
 
 // ─── Utility functions ──────────────────────────────────────────────────────────
 function statusColor(code: number) {
@@ -335,6 +345,62 @@ function generateCode(
     case "go":
       return generateGo(method, url, headers, body);
   }
+}
+
+function countVersionRoutes(version: ProjectVersion): number {
+  return version.pages.reduce((total, page) => total + page.routes.length, 0);
+}
+
+function createDefaultPage(name = "API Reference"): DocPage {
+  return {
+    id: createPageId(),
+    name,
+    sections: [],
+    routes: [],
+  };
+}
+
+function createDefaultRoute(sectionId?: string): ProjectRoute {
+  const id = `route-${Date.now()}`;
+
+  return {
+    id,
+    name: "Nova rota",
+    method: "GET",
+    path: "/v1/new-route",
+    summary: "",
+    sectionId,
+    headers: [
+      {
+        id: createHeaderId(),
+        key: "Authorization",
+        value: "Bearer <token>",
+        description: "Token de autenticacao",
+        enabled: true,
+      },
+      {
+        id: createHeaderId(),
+        key: "Content-Type",
+        value: "application/json",
+        description: "",
+        enabled: true,
+      },
+    ],
+    queryParams: [],
+    pathParams: [],
+    requestBodyDescription: "",
+    requestBody: [],
+    requestBodyRaw: '{\n  "key": "value"\n}',
+    responses: [
+      {
+        id: createResponseId(),
+        statusCode: 200,
+        description: "",
+        body: [],
+        bodyRaw: '{\n  "ok": true\n}',
+      },
+    ],
+  };
 }
 
 // ─── Confirm Modal ─────────────────────────────────────────────────────────────
@@ -585,6 +651,103 @@ function SettingsPanel({
         </p>
       </div>
     </SlidePanel>
+  );
+}
+
+function ProjectSettingsView({
+  name,
+  baseUrl,
+  environment,
+  description,
+  onNameChange,
+  onBaseUrlChange,
+  onEnvironmentChange,
+  onDescriptionChange,
+}: {
+  name: string;
+  baseUrl: string;
+  environment: string;
+  description: string;
+  onNameChange: (value: string) => void;
+  onBaseUrlChange: (value: string) => void;
+  onEnvironmentChange: (value: string) => void;
+  onDescriptionChange: (value: string) => void;
+}) {
+  return (
+    <div className="mx-auto max-w-2xl px-10 py-12">
+      <div className="mb-10">
+        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/20">
+          Project Settings
+        </p>
+        <h1 className="mt-3 text-3xl font-medium text-white">
+          Configuracao base do projeto
+        </h1>
+        <p className="mt-2 text-[14px] leading-relaxed text-white/35">
+          Defina os metadados principais usados no editor e no preview publico.
+        </p>
+      </div>
+
+      <div className="space-y-8">
+        <div>
+          <label className="mb-2 block text-[11px] uppercase tracking-[0.18em] text-white/25">
+            Nome
+          </label>
+          <input
+            value={name}
+            onChange={(e) => onNameChange(e.target.value)}
+            className="w-full rounded-2xl border border-white/8 bg-white/4 px-4 py-3 text-[15px] text-white outline-none transition-colors focus:border-white/18"
+          />
+        </div>
+
+        <div>
+          <label className="mb-2 block text-[11px] uppercase tracking-[0.18em] text-white/25">
+            Base URL
+          </label>
+          <input
+            value={baseUrl}
+            onChange={(e) => onBaseUrlChange(e.target.value)}
+            className="w-full rounded-2xl border border-white/8 bg-white/4 px-4 py-3 font-mono text-[14px] text-white outline-none transition-colors focus:border-white/18"
+          />
+        </div>
+
+        <div>
+          <label className="mb-3 block text-[11px] uppercase tracking-[0.18em] text-white/25">
+            Ambiente
+          </label>
+          <div className="flex gap-3">
+            {(["Sandbox", "Production"] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                onClick={() => onEnvironmentChange(option)}
+                className={[
+                  "rounded-full border px-4 py-2 text-[12px] font-medium transition-colors",
+                  environment === option
+                    ? option === "Production"
+                      ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-400"
+                      : "border-amber-500/30 bg-amber-500/15 text-amber-400"
+                    : "border-white/8 text-white/40 hover:text-white/70",
+                ].join(" ")}
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <label className="mb-2 block text-[11px] uppercase tracking-[0.18em] text-white/25">
+            Descricao
+          </label>
+          <textarea
+            value={description}
+            onChange={(e) => onDescriptionChange(e.target.value)}
+            rows={5}
+            className="w-full resize-none rounded-2xl border border-white/8 bg-white/4 px-4 py-3 text-[14px] leading-relaxed text-white outline-none transition-colors focus:border-white/18"
+          />
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -1740,6 +1903,302 @@ function SectionsSidebar({
 }
 
 // ─── Main ──────────────────────────────────────────────────────────────────────
+function SidebarRouteItem({
+  route,
+  active,
+  onClick,
+  onDelete,
+}: {
+  route: ProjectRoute;
+  active: boolean;
+  onClick: () => void;
+  onDelete: () => void;
+}) {
+  const { text } = METHOD_COLOR[route.method];
+
+  return (
+    <div
+      className={[
+        "group flex items-center gap-2 rounded-lg px-3 py-2 transition-colors duration-150",
+        active ? "bg-white/6" : "hover:bg-white/3",
+      ].join(" ")}
+    >
+      <button
+        type="button"
+        onClick={onClick}
+        className="flex min-w-0 flex-1 items-center gap-3 text-left"
+      >
+        <span
+          className={`w-10 shrink-0 font-mono text-[11px] font-semibold ${text}`}
+        >
+          {route.method}
+        </span>
+        <span className="truncate text-[13px] text-white/60">{route.name}</span>
+      </button>
+      <button
+        type="button"
+        onClick={onDelete}
+        className="opacity-0 text-white/20 transition-all group-hover:opacity-100 hover:text-rose-400"
+      >
+        <Trash2Icon className="size-3" />
+      </button>
+    </div>
+  );
+}
+
+function DocPagesTabs({
+  pages,
+  activePageId,
+  onSelect,
+  onAdd,
+  onRename,
+  onDelete,
+}: {
+  pages: DocPage[];
+  activePageId: string;
+  onSelect: (id: string) => void;
+  onAdd: () => void;
+  onRename: (id: string, name: string) => void;
+  onDelete: (id: string) => void;
+}) {
+  const [editingPageId, setEditingPageId] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (editingPageId) {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    }
+  }, [editingPageId]);
+
+  return (
+    <div className="border-b border-white/6 px-2 py-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {pages.map((page) => {
+          const isActive = page.id === activePageId;
+          const isEditing = page.id === editingPageId;
+
+          return (
+            <div
+              key={page.id}
+              className={[
+                "group flex max-w-full items-center gap-1 rounded-full border px-3 py-1.5 transition-colors",
+                isActive
+                  ? "border-white/14 bg-white/8 text-white"
+                  : "border-white/8 text-white/35 hover:text-white/65",
+              ].join(" ")}
+            >
+              {isEditing ? (
+                <input
+                  ref={inputRef}
+                  value={page.name}
+                  onChange={(e) => onRename(page.id, e.target.value)}
+                  onBlur={() => setEditingPageId(null)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === "Escape") {
+                      setEditingPageId(null);
+                    }
+                  }}
+                  className="min-w-0 bg-transparent text-[12px] outline-none"
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onSelect(page.id)}
+                  onDoubleClick={() => setEditingPageId(page.id)}
+                  className="truncate text-[12px]"
+                >
+                  {page.name}
+                </button>
+              )}
+              {pages.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => onDelete(page.id)}
+                  className="opacity-0 text-white/20 transition-all group-hover:opacity-100 hover:text-rose-400"
+                >
+                  <XIcon className="size-3" />
+                </button>
+              )}
+            </div>
+          );
+        })}
+
+        <button
+          type="button"
+          onClick={onAdd}
+          className="rounded-full border border-dashed border-white/10 p-2 text-white/30 transition-colors hover:text-white/60"
+        >
+          <PlusIcon className="size-3" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function DocPagesSidebar({
+  sections,
+  routes,
+  selectedId,
+  onRouteSelect,
+  onRouteDelete,
+  onRouteCreate,
+  onSectionAdd,
+  onSectionRename,
+  onSectionDelete,
+}: {
+  sections: RouteSection[];
+  routes: ProjectRoute[];
+  selectedId: string;
+  onRouteSelect: (id: string) => void;
+  onRouteDelete: (id: string) => void;
+  onRouteCreate: (sectionId?: string) => void;
+  onSectionAdd: (name: string) => void;
+  onSectionRename: (id: string, name: string) => void;
+  onSectionDelete: (id: string) => void;
+}) {
+  const [addingSection, setAddingSection] = useState(false);
+  const [newSectionName, setNewSectionName] = useState("");
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const newInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (addingSection) {
+      newInputRef.current?.focus();
+    }
+  }, [addingSection]);
+
+  function handleAddSection() {
+    const name = newSectionName.trim();
+    if (name) {
+      onSectionAdd(name);
+    }
+    setNewSectionName("");
+    setAddingSection(false);
+  }
+
+  function toggleCollapse(id: string) {
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  }
+
+  const unassigned = routes.filter((route) => !route.sectionId);
+
+  return (
+    <div className="flex-1 overflow-y-auto px-2 py-2">
+      {sections.map((section) => {
+        const sectionRoutes = routes.filter(
+          (route) => route.sectionId === section.id,
+        );
+        const isCollapsed = collapsed.has(section.id);
+
+        return (
+          <div key={section.id} className="mb-1">
+            <div className="group flex items-center gap-1 px-1 py-1">
+              <button
+                type="button"
+                onClick={() => toggleCollapse(section.id)}
+                className="text-white/20 transition-colors hover:text-white/50"
+              >
+                <ChevronDownIcon
+                  className={`size-3 transition-transform ${isCollapsed ? "-rotate-90" : ""}`}
+                />
+              </button>
+              <input
+                value={section.name}
+                onChange={(e) => onSectionRename(section.id, e.target.value)}
+                className="min-w-0 flex-1 bg-transparent text-[11px] font-medium uppercase tracking-[0.1em] text-white/40 outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => onSectionDelete(section.id)}
+                className="opacity-0 text-white/20 transition-all group-hover:opacity-100 hover:text-rose-400"
+              >
+                <Trash2Icon className="size-2.5" />
+              </button>
+            </div>
+            {!isCollapsed && (
+              <div className="space-y-0.5 pl-2">
+                {sectionRoutes.map((route) => (
+                  <SidebarRouteItem
+                    key={route.id}
+                    route={route}
+                    active={route.id === selectedId}
+                    onClick={() => onRouteSelect(route.id)}
+                    onDelete={() => onRouteDelete(route.id)}
+                  />
+                ))}
+                {sectionRoutes.length === 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onRouteCreate(section.id)}
+                    className="px-3 py-1.5 text-[11px] text-white/20 transition-colors hover:text-white/55"
+                  >
+                    Nova PÃ¡gina
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
+
+      {unassigned.length > 0 && (
+        <div className="mb-1">
+          <p className="px-2 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-white/20">
+            Sem seÃ§Ã£o
+          </p>
+          <div className="space-y-0.5 pl-2">
+            {unassigned.map((route) => (
+              <SidebarRouteItem
+                key={route.id}
+                route={route}
+                active={route.id === selectedId}
+                onClick={() => onRouteSelect(route.id)}
+                onDelete={() => onRouteDelete(route.id)}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="mt-3 border-t border-white/5 pt-2">
+        {addingSection ? (
+          <div className="flex items-center gap-2 px-3">
+            <input
+              ref={newInputRef}
+              value={newSectionName}
+              onChange={(e) => setNewSectionName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleAddSection();
+                if (e.key === "Escape") {
+                  setAddingSection(false);
+                  setNewSectionName("");
+                }
+              }}
+              onBlur={handleAddSection}
+              placeholder="Nome da seÃ§Ã£o..."
+              className="min-w-0 flex-1 bg-transparent text-[12px] text-white/60 outline-none placeholder-white/20"
+            />
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setAddingSection(true)}
+            className="flex w-full items-center gap-2 px-3 py-1.5 text-[12px] text-white/25 transition-colors hover:text-white/50"
+          >
+            <PlusIcon className="size-3" />
+            Nova seÃ§Ã£o
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function ProjectApiStudio({
   organization,
   project,
@@ -1752,6 +2211,9 @@ export function ProjectApiStudio({
   const [activeVersionId, setActiveVersionId] = useState(
     project.versions[0]?.id ?? "",
   );
+  const [activePageId, setActivePageId] = useState(
+    project.versions[0]?.pages[0]?.id ?? "",
+  );
   const [showVersionMenu, setShowVersionMenu] = useState(false);
   const [addingVersion, setAddingVersion] = useState(false);
   const [newVersionName, setNewVersionName] = useState("");
@@ -1761,18 +2223,22 @@ export function ProjectApiStudio({
   // Derived: active version
   const activeVersion =
     versions.find((v) => v.id === activeVersionId) ?? versions[0];
-  const routes = activeVersion?.routes ?? [];
-  const sections = activeVersion?.sections ?? [];
+  const activePage =
+    activeVersion?.pages.find((page) => page.id === activePageId) ??
+    activeVersion?.pages[0];
+  const routes = activePage?.routes ?? [];
+  const sections = activePage?.sections ?? [];
 
   // Selection state
-  const [selectedId, setSelectedId] = useState(routes[0]?.id ?? "");
+  const [selectedId, setSelectedId] = useState(
+    project.versions[0]?.pages[0]?.routes[0]?.id ?? "",
+  );
   const [saved, setSaved] = useState(false);
-  const tabs = ["API", "Routes", "Settings"];
-  const [sidebarTab, setSidebarTab] = useState("sections");
+  const [view, setView] = useState<StudioView>("route");
   const [query, setQuery] = useState("");
   const [codeLang, setCodeLang] = useState<CodeLang>("curl");
   const [previewResponseId, setPreviewResponseId] = useState(
-    routes[0]?.responses[0]?.id ?? "",
+    project.versions[0]?.pages[0]?.routes[0]?.responses[0]?.id ?? "",
   );
 
   // Panels
@@ -1792,20 +2258,37 @@ export function ProjectApiStudio({
   );
   const [projDescription, setProjDescription] = useState(project.description);
 
-  // Reset selected when switching versions
+  // Reset selected page when switching versions
   useEffect(() => {
     const ver = versions.find((v) => v.id === activeVersionId);
     if (ver) {
-      setSelectedId(ver.routes[0]?.id ?? "");
-      setPreviewResponseId(ver.routes[0]?.responses[0]?.id ?? "");
+      setActivePageId(ver.pages[0]?.id ?? "");
     }
   }, [activeVersionId]);
+
+  useEffect(() => {
+    if (!activePage) {
+      setSelectedId("");
+      setPreviewResponseId("");
+      return;
+    }
+
+    setSelectedId((current) =>
+      activePage.routes.some((route) => route.id === current)
+        ? current
+        : (activePage.routes[0]?.id ?? ""),
+    );
+  }, [activePage]);
 
   // Reset preview response when switching routes
   useEffect(() => {
     const route = routes.find((r) => r.id === selectedId);
-    if (route) setPreviewResponseId(route.responses[0]?.id ?? "");
-  }, [selectedId]);
+    setPreviewResponseId((current) =>
+      route?.responses.some((response) => response.id === current)
+        ? current
+        : (route?.responses[0]?.id ?? ""),
+    );
+  }, [routes, selectedId]);
 
   // Version menu close on outside click
   useEffect(() => {
@@ -1827,7 +2310,7 @@ export function ProjectApiStudio({
   }, [addingVersion]);
 
   const selected = routes.find((r) => r.id === selectedId) ?? routes[0] ?? null;
-  const filtered = routes.filter(
+  const filteredRoutes = routes.filter(
     (r) =>
       r.name.toLowerCase().includes(query.toLowerCase()) ||
       r.path.toLowerCase().includes(query.toLowerCase()),
@@ -1840,6 +2323,16 @@ export function ProjectApiStudio({
     );
   }
 
+  function updatePage(updater: (page: DocPage) => DocPage) {
+    if (!activePage) return;
+    updateVersion((version) => ({
+      ...version,
+      pages: version.pages.map((page) =>
+        page.id === activePage.id ? updater(page) : page,
+      ),
+    }));
+  }
+
   function addVersion() {
     const name = newVersionName.trim();
     if (!name) return;
@@ -1847,100 +2340,108 @@ export function ProjectApiStudio({
     const newVersion: ProjectVersion = {
       id,
       name,
-      routes: [],
-      sections: [],
+      pages: [createDefaultPage()],
     };
     setVersions((vs) => [...vs, newVersion]);
     setActiveVersionId(id);
+    setActivePageId(newVersion.pages[0]?.id ?? "");
     setNewVersionName("");
     setAddingVersion(false);
     setShowVersionMenu(false);
   }
 
+  function addPage() {
+    const newPage = createDefaultPage(
+      `Page ${activeVersion?.pages.length ? activeVersion.pages.length + 1 : 1}`,
+    );
+    updateVersion((version) => ({
+      ...version,
+      pages: [...version.pages, newPage],
+    }));
+    setActivePageId(newPage.id);
+    setView("route");
+  }
+
+  function renamePage(id: string, name: string) {
+    updateVersion((version) => ({
+      ...version,
+      pages: version.pages.map((page) =>
+        page.id === id ? { ...page, name } : page,
+      ),
+    }));
+  }
+
+  function deletePage(id: string) {
+    if (!activeVersion || activeVersion.pages.length <= 1) return;
+
+    const remainingPages = activeVersion.pages.filter((page) => page.id !== id);
+    updateVersion((version) => ({
+      ...version,
+      pages: version.pages.filter((page) => page.id !== id),
+    }));
+
+    if (activePageId === id) {
+      setActivePageId(remainingPages[0]?.id ?? "");
+    }
+  }
+
   // ── Route helpers ───────────────────────────────────────────────────────────
   function updateRoute(updater: (r: ProjectRoute) => ProjectRoute) {
     if (!selected) return;
-    updateVersion((v) => ({
-      ...v,
-      routes: v.routes.map((r) => (r.id === selected.id ? updater(r) : r)),
+    updatePage((page) => ({
+      ...page,
+      routes: page.routes.map((route) =>
+        route.id === selected.id ? updater(route) : route,
+      ),
     }));
   }
 
-  function addRoute() {
-    const id = `route-${Date.now()}`;
-    const r: ProjectRoute = {
-      id,
-      name: "Nova rota",
-      method: "GET",
-      path: "/v1/new-route",
-      summary: "",
-      headers: [
-        {
-          id: createHeaderId(),
-          key: "Authorization",
-          value: "Bearer <token>",
-          description: "Token de autenticacao",
-          enabled: true,
-        },
-        {
-          id: createHeaderId(),
-          key: "Content-Type",
-          value: "application/json",
-          description: "",
-          enabled: true,
-        },
-      ],
-      queryParams: [],
-      pathParams: [],
-      requestBodyDescription: "",
-      requestBody: [],
-      requestBodyRaw: '{\n  "key": "value"\n}',
-      responses: [
-        {
-          id: createResponseId(),
-          statusCode: 200,
-          description: "",
-          body: [],
-          bodyRaw: '{\n  "ok": true\n}',
-        },
-      ],
-    };
-    updateVersion((v) => ({ ...v, routes: [...v.routes, r] }));
-    setSelectedId(id);
+  function addRoute(sectionId?: string) {
+    const route = createDefaultRoute(sectionId);
+    updatePage((page) => ({
+      ...page,
+      routes: [...page.routes, route],
+    }));
+    setSelectedId(route.id);
+    setView("route");
   }
 
   function deleteRoute(id: string) {
-    updateVersion((v) => ({
-      ...v,
-      routes: v.routes.filter((r) => r.id !== id),
+    updatePage((page) => ({
+      ...page,
+      routes: page.routes.filter((route) => route.id !== id),
     }));
     const remaining = routes.filter((r) => r.id !== id);
-    setSelectedId(remaining[0]?.id ?? "");
+    if (selectedId === id) {
+      setSelectedId(remaining[0]?.id ?? "");
+    }
     setDeleteConfirmId(null);
   }
 
   // ── Section helpers ─────────────────────────────────────────────────────────
   function addSection(name: string) {
     const id = createSectionId();
-    updateVersion((v) => ({
-      ...v,
-      sections: [...v.sections, { id, name }],
+    updatePage((page) => ({
+      ...page,
+      sections: [...page.sections, { id, name }],
     }));
   }
 
   function renameSection(id: string, name: string) {
-    updateVersion((v) => ({
-      ...v,
-      sections: v.sections.map((s) => (s.id === id ? { ...s, name } : s)),
+    updatePage((page) => ({
+      ...page,
+      sections: page.sections.map((section) =>
+        section.id === id ? { ...section, name } : section,
+      ),
     }));
   }
 
   function deleteSection(id: string) {
-    updateVersion((v) => ({
-      ...v,
-      sections: v.sections.filter((s) => s.id !== id),
-      routes: v.routes.map((r) =>
-        r.sectionId === id ? { ...r, sectionId: undefined } : r,
+    updatePage((page) => ({
+      ...page,
+      sections: page.sections.filter((section) => section.id !== id),
+      routes: page.routes.map((route) =>
+        route.sectionId === id ? { ...route, sectionId: undefined } : route,
       ),
     }));
   }
@@ -2002,20 +2503,6 @@ export function ProjectApiStudio({
         {panelView === "history" && (
           <HistoryPanel key="history" onClose={() => setPanelView(null)} />
         )}
-        {panelView === "settings" && (
-          <SettingsPanel
-            key="settings"
-            name={projName}
-            baseUrl={projBaseUrl}
-            environment={projEnvironment}
-            description={projDescription}
-            onNameChange={setProjName}
-            onBaseUrlChange={setProjBaseUrl}
-            onEnvironmentChange={setProjEnvironment}
-            onDescriptionChange={setProjDescription}
-            onClose={() => setPanelView(null)}
-          />
-        )}
       </AnimatePresence>
 
       {/* ── Delete confirmation ───────────────────────────────────────────────── */}
@@ -2049,23 +2536,34 @@ export function ProjectApiStudio({
         </div>
 
         <div className="flex items-center gap-2">
-          {(["History", "Settings"] as const).map((label) => (
-            <button
-              key={label}
-              type="button"
-              onClick={() => setPanelView(label.toLowerCase() as PanelView)}
-              className={[
-                "px-3 py-1.5 text-[12px] transition-colors",
-                panelView === label.toLowerCase()
-                  ? "text-white/80"
-                  : "text-white/35 hover:text-white/70",
-              ].join(" ")}
-            >
-              {label}
-            </button>
-          ))}
+          <button
+            type="button"
+            onClick={() => setPanelView("history")}
+            className={[
+              "px-3 py-1.5 text-[12px] transition-colors",
+              panelView === "history"
+                ? "text-white/80"
+                : "text-white/35 hover:text-white/70",
+            ].join(" ")}
+          >
+            History
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("settings")}
+            className={[
+              "px-3 py-1.5 text-[12px] transition-colors",
+              view === "settings"
+                ? "text-white/80"
+                : "text-white/35 hover:text-white/70",
+            ].join(" ")}
+          >
+            Settings
+          </button>
           <Link
             href={`/organizations/${organization.id}/projects/${project.id}/preview`}
+            target="_blank"
+            rel="noopener noreferrer"
             className="px-3 py-1.5 text-[12px] text-white/35 hover:text-white/70 transition-colors"
           >
             Preview
@@ -2098,38 +2596,17 @@ export function ProjectApiStudio({
           data-entry
           className="flex w-56 shrink-0 flex-col border-r border-white/6 opacity-0"
         >
-          {/* Tabs + Add */}
-          <div className="flex border-b border-white/6">
-            {(["sections"] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setSidebarTab(t)}
-                className={[
-                  "relative flex-1 py-3 text-[12px] capitalize transition-colors",
-                  sidebarTab === t
-                    ? "text-white"
-                    : "text-white/30 hover:text-white/60",
-                ].join(" ")}
-              >
-                {t.charAt(0).toUpperCase() + t.slice(1)}
-                {sidebarTab === t && (
-                  <motion.div
-                    layoutId="sidebar-tab"
-                    className="absolute bottom-0 left-0 right-0 h-px bg-white/60"
-                  />
-                )}
-              </button>
-            ))}
-
-            <button
-              type="button"
-              onClick={addRoute}
-              className="px-3 text-white/20 hover:text-white/50 transition-colors"
-            >
-              <PlusIcon className="size-3.5" />
-            </button>
-          </div>
+          <DocPagesTabs
+            pages={activeVersion?.pages ?? []}
+            activePageId={activePage?.id ?? ""}
+            onSelect={(id) => {
+              setActivePageId(id);
+              setView("route");
+            }}
+            onAdd={addPage}
+            onRename={renamePage}
+            onDelete={deletePage}
+          />
 
           {/* Version switcher */}
           <div
@@ -2175,8 +2652,8 @@ export function ProjectApiStudio({
                     >
                       <span className="font-mono text-[12px]">{v.name}</span>
                       <span className="text-[11px] text-white/25 ml-auto">
-                        {v.routes.length} endpoint
-                        {v.routes.length !== 1 ? "s" : ""}
+                        {countVersionRoutes(v)} endpoint
+                        {countVersionRoutes(v) !== 1 ? "s" : ""}
                       </span>
                     </button>
                   ))}
@@ -2227,11 +2704,16 @@ export function ProjectApiStudio({
             />
           </div>
 
-          <SectionsSidebar
+          <DocPagesSidebar
             sections={sections}
-            routes={routes}
+            routes={filteredRoutes}
             selectedId={selected?.id ?? ""}
-            onRouteSelect={setSelectedId}
+            onRouteSelect={(id) => {
+              setSelectedId(id);
+              setView("route");
+            }}
+            onRouteDelete={(id) => setDeleteConfirmId(id)}
+            onRouteCreate={addRoute}
             onSectionAdd={addSection}
             onSectionRename={renameSection}
             onSectionDelete={deleteSection}
@@ -2241,7 +2723,26 @@ export function ProjectApiStudio({
         {/* ── Center editor ────────────────────────────────────────────────── */}
         <main className="flex-1 overflow-y-auto">
           <AnimatePresence mode="wait">
-            {selected ? (
+            {view === "settings" ? (
+              <motion.div
+                key="settings-view"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+              >
+                <ProjectSettingsView
+                  name={projName}
+                  baseUrl={projBaseUrl}
+                  environment={projEnvironment}
+                  description={projDescription}
+                  onNameChange={setProjName}
+                  onBaseUrlChange={setProjBaseUrl}
+                  onEnvironmentChange={setProjEnvironment}
+                  onDescriptionChange={setProjDescription}
+                />
+              </motion.div>
+            ) : selected ? (
               <motion.div
                 key={selected.id}
                 initial={{ opacity: 0 }}
@@ -2250,19 +2751,35 @@ export function ProjectApiStudio({
                 transition={{ duration: 0.15 }}
                 className="px-10 py-8 max-w-2xl"
               >
-                {/* Route title + delete */}
                 <div className="mb-6">
                   <div className="flex items-start justify-between gap-4">
-                    <h1 className="text-2xl font-normal text-white leading-snug flex-1 min-w-0">
-                      <Editable
-                        value={selected.name}
-                        onChange={(v) =>
-                          updateRoute((r) => ({ ...r, name: v }))
+                    <div className="min-w-0 flex-1">
+                      <RouteNotionEditor
+                        routeId={selected.id}
+                        data={{
+                          method: selected.method,
+                          name: selected.name,
+                          path: selected.path,
+                          summary: selected.summary,
+                          sectionId: selected.sectionId,
+                          headers: selected.headers,
+                          queryParams: selected.queryParams,
+                          pathParams: selected.pathParams,
+                          requestBody: selected.requestBody,
+                          requestBodyRaw: selected.requestBodyRaw,
+                          requestBodyDescription:
+                            selected.requestBodyDescription,
+                          responses: selected.responses,
+                        }}
+                        sections={sections}
+                        onChange={(patch: Partial<RouteEditorData>) =>
+                          updateRoute((route) => ({
+                            ...route,
+                            ...patch,
+                          }))
                         }
-                        placeholder="Route name"
-                        className="text-2xl font-normal"
                       />
-                    </h1>
+                    </div>
                     <button
                       type="button"
                       onClick={() => setDeleteConfirmId(selected.id)}
@@ -2273,44 +2790,8 @@ export function ProjectApiStudio({
                     </button>
                   </div>
 
-                  <div className="mt-2 flex items-center gap-3">
-                    <MethodSelector
-                      value={selected.method}
-                      onChange={(m) =>
-                        updateRoute((r) => ({ ...r, method: m }))
-                      }
-                    />
-                  </div>
-
-                  <div className="mt-2">
-                    <Editable
-                      value={selected.path}
-                      onChange={(v) =>
-                        updateRoute((r) => ({
-                          ...r,
-                          path: v,
-                          pathParams: syncPathParams(v, r.pathParams),
-                        }))
-                      }
-                      placeholder="/v1/resource/{id}"
-                      className="text-[13px] text-white/40 font-mono"
-                      mono
-                    />
-                  </div>
-
-                  <p className="mt-2">
-                    <Editable
-                      value={selected.summary}
-                      onChange={(v) =>
-                        updateRoute((r) => ({ ...r, summary: v }))
-                      }
-                      placeholder="Add a description..."
-                      className="text-[13px] text-white/30"
-                    />
-                  </p>
-
                   {/* Section assignment */}
-                  {sections.length > 0 && (
+                  {false && sections.length > 0 && (
                     <div className="mt-3 flex items-center gap-2">
                       <span className="text-[11px] text-white/25">Seção</span>
                       <select
@@ -2341,15 +2822,15 @@ export function ProjectApiStudio({
                 </div>
 
                 {/* ── Headers ─────────────────────────────────────────── */}
-                <SectionBlock title="Headers">
+                {false && <SectionBlock title="Headers">
                   <HeadersEditor
                     headers={selected.headers}
                     onChange={(h) => updateRoute((r) => ({ ...r, headers: h }))}
                   />
-                </SectionBlock>
+                </SectionBlock>}
 
                 {/* ── Path Parameters ─────────────────────────────────── */}
-                {selected.pathParams.length > 0 && (
+                {false && selected.pathParams.length > 0 && (
                   <SectionBlock title="Path Parameters">
                     <ParamsEditor
                       params={selected.pathParams}
@@ -2362,7 +2843,7 @@ export function ProjectApiStudio({
                 )}
 
                 {/* ── Query Parameters ────────────────────────────────── */}
-                <SectionBlock title="Query Parameters">
+                {false && <SectionBlock title="Query Parameters">
                   <ParamsEditor
                     params={selected.queryParams}
                     onChange={(p) =>
@@ -2370,10 +2851,10 @@ export function ProjectApiStudio({
                     }
                     addLabel="Add query parameter"
                   />
-                </SectionBlock>
+                </SectionBlock>}
 
                 {/* ── Request Body ────────────────────────────────────── */}
-                <SectionBlock title="Request Body">
+                {false && <SectionBlock title="Request Body">
                   <BodySection
                     fields={selected.requestBody}
                     raw={selected.requestBodyRaw}
@@ -2395,10 +2876,10 @@ export function ProjectApiStudio({
                     }
                     tabId="req"
                   />
-                </SectionBlock>
+                </SectionBlock>}
 
                 {/* ── Response ────────────────────────────────────────── */}
-                <SectionBlock title="Response">
+                {false && <SectionBlock title="Response">
                   <ResponseSection
                     responses={selected.responses}
                     onChange={(r) =>
@@ -2408,7 +2889,7 @@ export function ProjectApiStudio({
                       }))
                     }
                   />
-                </SectionBlock>
+                </SectionBlock>}
               </motion.div>
             ) : (
               <div className="flex h-full items-center justify-center text-white/20 text-sm">
@@ -2419,7 +2900,7 @@ export function ProjectApiStudio({
         </main>
 
         {/* ── Resize handle ────────────────────────────────────────────────── */}
-        {selected && (
+        {view === "route" && selected && (
           <div
             className="w-1 shrink-0 cursor-col-resize group hidden xl:flex items-center justify-center hover:bg-white/5 transition-colors"
             onMouseDown={handleResizeStart}
@@ -2429,7 +2910,7 @@ export function ProjectApiStudio({
         )}
 
         {/* ── Right panel ──────────────────────────────────────────────────── */}
-        {selected && (
+        {view === "route" && selected && (
           <aside
             data-entry
             style={{ width: rightWidth }}

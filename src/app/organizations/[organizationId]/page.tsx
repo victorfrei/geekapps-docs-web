@@ -7,7 +7,7 @@ import { ArrowLeftIcon, ArrowRightIcon, PlusIcon, SearchIcon, XIcon } from "luci
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getOrganization, type Project } from "@/lib/mock-data";
-import { createVersionId } from "@/lib/field-utils";
+import { createPageId, createVersionId } from "@/lib/field-utils";
 
 // ─── Row ───────────────────────────────────────────────────────────────────────
 function ProjectRow({
@@ -19,6 +19,16 @@ function ProjectRow({
   orgId: string;
   index: number;
 }) {
+  const totalRoutes = project.versions.reduce(
+    (versionTotal, version) =>
+      versionTotal +
+      version.pages.reduce(
+        (pageTotal, page) => pageTotal + page.routes.length,
+        0,
+      ),
+    0,
+  );
+
   return (
     <motion.a
       href={`/organizations/${orgId}/projects/${project.id}`}
@@ -39,7 +49,7 @@ function ProjectRow({
       </div>
 
       <span className="hidden font-mono text-xs text-white/20 transition-opacity duration-200 group-hover:opacity-100 sm:block sm:opacity-0">
-        {project.versions.reduce((acc, v) => acc + v.routes.length, 0)}r · {project.environment}
+        {totalRoutes}r · {project.environment}
       </span>
 
       <ArrowRightIcon className="size-3.5 shrink-0 text-white/15 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-white/50" />
@@ -80,8 +90,14 @@ function CreateProjectModal({
         {
           id: createVersionId(),
           name: "v1",
-          sections: [],
-          routes: [],
+          pages: [
+            {
+              id: createPageId(),
+              name: "API Reference",
+              sections: [],
+              routes: [],
+            },
+          ],
         },
       ],
     });

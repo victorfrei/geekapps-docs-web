@@ -565,16 +565,38 @@ export function ApiDocsPreview({
   project: Project;
   versionId?: string;
 }) {
-  const version =
-    (versionId ? project.versions.find((v) => v.id === versionId) : null) ??
-    project.versions[0];
-
+  const [activeVersionId, setActiveVersionId] = useState(
+    versionId ?? project.versions[0]?.id ?? "",
+  );
   const [activeLang, setActiveLang] = useState<CodeLang>("curl");
-  const [activeRouteId, setActiveRouteId] = useState<string>(version?.routes[0]?.id ?? "");
-  const observersRef = useRef<Map<string, IntersectionObserver>>(new Map());
+  const version =
+    project.versions.find((item) => item.id === activeVersionId) ??
+    project.versions[0];
+  const [activePageId, setActivePageId] = useState(
+    version?.pages[0]?.id ?? "",
+  );
+  const activePage =
+    version?.pages.find((page) => page.id === activePageId) ??
+    version?.pages[0];
+  const sections = activePage?.sections ?? [];
+  const routes = activePage?.routes ?? [];
+  const [activeRouteId, setActiveRouteId] = useState<string>(
+    routes[0]?.id ?? "",
+  );
   const elementMapRef = useRef<Map<string, HTMLElement>>(new Map());
 
-  // Intersection observer scroll-spy
+  useEffect(() => {
+    setActivePageId(version?.pages[0]?.id ?? "");
+  }, [version?.id]);
+
+  useEffect(() => {
+    setActiveRouteId((current) =>
+      routes.some((route) => route.id === current)
+        ? current
+        : (routes[0]?.id ?? ""),
+    );
+  }, [routes]);
+
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -593,7 +615,7 @@ export function ApiDocsPreview({
     }
 
     return () => observer.disconnect();
-  }, [version?.routes]);
+  }, [routes]);
 
   function registerRef(el: HTMLElement | null, routeId: string) {
     if (el) {
@@ -602,10 +624,6 @@ export function ApiDocsPreview({
     }
   }
 
-  // Group routes by section
-  const sections = version?.sections ?? [];
-  const routes = version?.routes ?? [];
-
   type NavItem = {
     section: RouteSection | null;
     routes: ProjectRoute[];
@@ -613,17 +631,15 @@ export function ApiDocsPreview({
 
   const navItems: NavItem[] = [];
 
-  // Routes with sections
   for (const section of sections) {
-    const sectionRoutes = routes.filter((r) => r.sectionId === section.id);
+    const sectionRoutes = routes.filter((route) => route.sectionId === section.id);
     if (sectionRoutes.length > 0) {
       navItems.push({ section, routes: sectionRoutes });
     }
   }
 
-  // Unsectioned routes
   const unsectioned = routes.filter(
-    (r) => !r.sectionId || !sections.find((s) => s.id === r.sectionId),
+    (route) => !route.sectionId || !sections.find((section) => section.id === route.sectionId),
   );
   if (unsectioned.length > 0) {
     navItems.push({ section: null, routes: unsectioned });
@@ -633,7 +649,6 @@ export function ApiDocsPreview({
 
   return (
     <div className="min-h-screen bg-[#0a0a0b] flex flex-col">
-      {/* Top bar */}
       <header className="sticky top-0 z-30 border-b border-white/6 bg-[#0a0a0b]/90 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-6 h-14 flex items-center gap-4">
           <Link
@@ -661,26 +676,52 @@ export function ApiDocsPreview({
             >
               {project.environment}
             </span>
-            {version && (
-              <span className="px-2 py-0.5 rounded bg-white/5 text-[11px] text-white/40 font-mono">
-                {version.name}
-              </span>
+            {project.versions.length > 0 && (
+              <select
+                value={version?.id ?? ""}
+                onChange={(e) => setActiveVersionId(e.target.value)}
+                className="rounded border border-white/8 bg-white/4 px-2 py-1 text-[11px] text-white/60 outline-none"
+              >
+                {project.versions.map((item) => (
+                  <option key={item.id} value={item.id} className="bg-[#0f0f10]">
+                    {item.name}
+                  </option>
+                ))}
+              </select>
             )}
           </div>
         </div>
       </header>
 
       <div className="max-w-7xl mx-auto w-full px-6 flex-1 flex gap-8">
-        {/* Left nav */}
         <aside className="w-56 shrink-0 py-8">
           <nav className="sticky top-22 space-y-6">
-            {/* Project info */}
             <div className="mb-6">
               <h1 className="text-[15px] font-semibold text-white mb-1">{project.name}</h1>
               {project.description && (
                 <p className="text-[12px] text-white/35 leading-relaxed">{project.description}</p>
               )}
             </div>
+
+            {version && version.pages.length > 0 && (
+              <div className="mb-6 flex flex-wrap gap-2">
+                {version.pages.map((page) => (
+                  <button
+                    key={page.id}
+                    type="button"
+                    onClick={() => setActivePageId(page.id)}
+                    className={[
+                      "rounded-full border px-3 py-1.5 text-[11px] transition-colors",
+                      page.id === activePage?.id
+                        ? "border-white/14 bg-white/8 text-white"
+                        : "border-white/8 text-white/35 hover:text-white/65",
+                    ].join(" ")}
+                  >
+                    {page.name}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {navItems.map((item, idx) => (
               <div key={item.section?.id ?? `unsectioned-${idx}`}>
@@ -725,11 +766,16 @@ export function ApiDocsPreview({
           </nav>
         </aside>
 
-        {/* Main content */}
         <main className="flex-1 min-w-0 py-8">
-          {/* Intro */}
           <div className="mb-12 pb-12 border-b border-white/6">
-            <h1 className="text-[32px] font-bold text-white mb-3">{project.name}</h1>
+            <div className="mb-3 flex items-center gap-2 text-[12px] text-white/25">
+              <span>{project.name}</span>
+              <ChevronRightIcon className="size-3" />
+              <span>{activePage?.name ?? "API Reference"}</span>
+            </div>
+            <h1 className="text-[32px] font-bold text-white mb-3">
+              {activePage?.name ?? project.name}
+            </h1>
             {project.description && (
               <p className="text-[15px] text-white/50 leading-relaxed max-w-2xl">{project.description}</p>
             )}
@@ -740,9 +786,8 @@ export function ApiDocsPreview({
             </div>
           </div>
 
-          {/* Endpoints */}
           {routes.map((route) => {
-            const section = sections.find((s) => s.id === route.sectionId);
+            const section = sections.find((item) => item.id === route.sectionId);
             return (
               <EndpointSection
                 key={route.id}

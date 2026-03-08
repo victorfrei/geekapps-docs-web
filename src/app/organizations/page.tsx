@@ -10,7 +10,20 @@ type Org = Organization;
 
 // ─── Row ───────────────────────────────────────────────────────────────────────
 function OrgRow({ org, index }: { org: Org; index: number }) {
-  const totalRoutes = org.projects.reduce((n, p) => n + p.versions.reduce((a, v) => a + v.routes.length, 0), 0);
+  const totalRoutes = org.projects.reduce(
+    (projectTotal, project) =>
+      projectTotal +
+      project.versions.reduce(
+        (versionTotal, version) =>
+          versionTotal +
+          version.pages.reduce(
+            (pageTotal, page) => pageTotal + page.routes.length,
+            0,
+          ),
+        0,
+      ),
+    0,
+  );
 
   return (
     <motion.a
