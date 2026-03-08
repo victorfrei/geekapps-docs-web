@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(wc -l /c/Users/vicfr/Desktop/geekapps/geekapps-docs-web/src/components/*.tsx)",
+      "Bash(npx next build)",
+      "Bash(bun run build)",
+      "WebFetch(domain:www.npmjs.com)",
+      "WebSearch",
+      "WebFetch(domain:editorjs.io)",
+      "WebFetch(domain:blog.arunshaw.in)",
+      "WebFetch(domain:gist.github.com)",
+      "WebFetch(domain:medium.com)",
+      "Bash(bun add @editorjs/editorjs)"
+    ]
+  }
+}

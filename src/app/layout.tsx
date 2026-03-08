@@ -4,9 +4,8 @@ import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 export const metadata: Metadata = {
-  title: "GeekApps API Manager",
-  description:
-    "Painel para selecionar organizacoes, projetos e editar rotas da API.",
+  title: "GeekApps Docs",
+  description: "Documentacao de APIs por organizacao e projeto.",
 };
 
 const themeScript = `

@@ -7,28 +7,586 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   SearchIcon,
+  ToggleLeftIcon,
+  ToggleRightIcon,
+  XIcon,
+  GripVerticalIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { gsap } from "gsap";
-import type { Organization, Project, ProjectRoute } from "@/lib/mock-data";
+import type {
+  Organization,
+  Project,
+  ProjectRoute,
+  ProjectVersion,
+  RouteSection,
+  DocPage,
+  Field,
+  HeaderEntry,
+  ParamEntry,
+  ResponseDefinition,
+  FieldType,
+} from "@/lib/mock-data";
+import {
+  createHeaderId,
+  createParamId,
+  createResponseId,
+  createVersionId,
+  createSectionId,
+  createPageId,
+  createEmptyField,
+  jsonToFields,
+  fieldsToJson,
+  mergeFieldsMeta,
+  syncPathParams,
+} from "@/lib/field-utils";
 
 // ─── Constants ─────────────────────────────────────────────────────────────────
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
+const FIELD_TYPES: FieldType[] = [
+  "string",
+  "number",
+  "boolean",
+  "object",
+  "array",
+  "null",
+];
 
 const METHOD_COLOR: Record<
   ProjectRoute["method"],
-  { text: string; bg: string }
+  { text: string; bg: string; border: string }
 > = {
-  GET: { text: "text-emerald-400", bg: "bg-emerald-500/10" },
-  POST: { text: "text-sky-400", bg: "bg-sky-500/10" },
-  PUT: { text: "text-amber-400", bg: "bg-amber-500/10" },
-  PATCH: { text: "text-amber-400", bg: "bg-amber-500/10" },
-  DELETE: { text: "text-rose-400", bg: "bg-rose-500/10" },
+  GET: {
+    text: "text-emerald-400",
+    bg: "bg-emerald-500/10",
+    border: "border-emerald-500/30",
+  },
+  POST: {
+    text: "text-sky-400",
+    bg: "bg-sky-500/10",
+    border: "border-sky-500/30",
+  },
+  PUT: {
+    text: "text-amber-400",
+    bg: "bg-amber-500/10",
+    border: "border-amber-500/30",
+  },
+  PATCH: {
+    text: "text-amber-400",
+    bg: "bg-amber-500/10",
+    border: "border-amber-500/30",
+  },
+  DELETE: {
+    text: "text-rose-400",
+    bg: "bg-rose-500/10",
+    border: "border-rose-500/30",
+  },
 };
 
+const COMMON_HEADERS = [
+  {
+    key: "Authorization",
+    value: "Bearer <token>",
+    description: "Token de autenticacao JWT ou Basic",
+  },
+  {
+    key: "Content-Type",
+    value: "application/json",
+    description: "Formato do body da requisicao",
+  },
+  {
+    key: "Accept",
+    value: "application/json",
+    description: "Formato aceito de resposta",
+  },
+] as const;
+
+const HTTP_STATUS_TEXT: Record<number, string> = {
+  200: "OK",
+  201: "Created",
+  202: "Accepted",
+  204: "No Content",
+  301: "Moved Permanently",
+  302: "Found",
+  304: "Not Modified",
+  400: "Bad Request",
+  401: "Unauthorized",
+  403: "Forbidden",
+  404: "Not Found",
+  405: "Method Not Allowed",
+  409: "Conflict",
+  410: "Gone",
+  422: "Unprocessable Entity",
+  429: "Too Many Requests",
+  500: "Internal Server Error",
+  502: "Bad Gateway",
+  503: "Service Unavailable",
+  504: "Gateway Timeout",
+};
+
+type CodeLang = "curl" | "node" | "python" | "php" | "go";
+
+const LANGUAGES: { id: CodeLang; label: string }[] = [
+  { id: "curl", label: "cURL" },
+  { id: "node", label: "Node" },
+  { id: "python", label: "Python" },
+  { id: "php", label: "PHP" },
+  { id: "go", label: "Go" },
+];
+
 type Tab = "code" | "form";
+type PanelView = "history" | "settings" | null;
+
+// ─── Utility functions ──────────────────────────────────────────────────────────
+function statusColor(code: number) {
+  if (code >= 200 && code < 300) return "text-emerald-400";
+  if (code >= 400 && code < 500) return "text-rose-400";
+  if (code >= 500) return "text-orange-400";
+  return "text-white/70";
+}
+
+function statusBg(code: number) {
+  if (code >= 200 && code < 300) return "bg-emerald-400";
+  if (code >= 400 && code < 500) return "bg-rose-400";
+  if (code >= 500) return "bg-orange-400";
+  return "bg-white/50";
+}
+
+function getStatusText(code: number): string {
+  return HTTP_STATUS_TEXT[code] ?? "";
+}
+
+function buildRequestUrl(
+  baseUrl: string,
+  path: string,
+  queryParams: ParamEntry[],
+): string {
+  const valid = queryParams.filter((p) => p.key);
+  if (valid.length === 0) return `${baseUrl}${path}`;
+  const qs = valid
+    .map(
+      (p) =>
+        `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value || "{value}")}`,
+    )
+    .join("&");
+  return `${baseUrl}${path}?${qs}`;
+}
+
+// ─── Code generators ────────────────────────────────────────────────────────────
+function generateCurl(
+  method: string,
+  url: string,
+  headers: HeaderEntry[],
+  body: string,
+): string {
+  const hdrs = headers.filter((h) => h.enabled && h.key);
+  const lines = [
+    `curl --request ${method} \\`,
+    `  --url '${url}'`,
+    ...hdrs.map((h) => `  --header '${h.key}: ${h.value}'`),
+    ...(body.trim() && method !== "GET" ? [`  --data '${body}'`] : []),
+  ];
+  return lines.join(" \\\n");
+}
+
+function generateNode(
+  method: string,
+  url: string,
+  headers: HeaderEntry[],
+  body: string,
+): string {
+  const hdrs = headers.filter((h) => h.enabled && h.key);
+  const lines = [
+    `const response = await fetch('${url}', {`,
+    `  method: '${method}',`,
+  ];
+  if (hdrs.length > 0) {
+    lines.push("  headers: {");
+    for (const h of hdrs) lines.push(`    '${h.key}': '${h.value}',`);
+    lines.push("  },");
+  }
+  if (body.trim() && method !== "GET") {
+    lines.push(`  body: \`${body}\`,`);
+  }
+  lines.push(
+    "});",
+    "",
+    "const data = await response.json();",
+    "console.log(data);",
+  );
+  return lines.join("\n");
+}
+
+function generatePython(
+  method: string,
+  url: string,
+  headers: HeaderEntry[],
+  body: string,
+): string {
+  const hdrs = headers.filter((h) => h.enabled && h.key);
+  const lines = ["import requests", ""];
+  if (hdrs.length > 0) {
+    lines.push("headers = {");
+    for (const h of hdrs) lines.push(`    "${h.key}": "${h.value}",`);
+    lines.push("}", "");
+  }
+  const hasBody = body.trim() && method !== "GET";
+  if (hasBody) lines.push(`payload = ${body}`, "");
+  lines.push(`response = requests.${method.toLowerCase()}(`);
+  lines.push(`    "${url}",`);
+  if (hdrs.length > 0) lines.push("    headers=headers,");
+  if (hasBody) lines.push("    json=payload,");
+  lines.push(")", "", "print(response.json())");
+  return lines.join("\n");
+}
+
+function generatePHP(
+  method: string,
+  url: string,
+  headers: HeaderEntry[],
+  body: string,
+): string {
+  const hdrs = headers.filter((h) => h.enabled && h.key);
+  const lines = [
+    "<?php",
+    "$ch = curl_init();",
+    "",
+    `curl_setopt($ch, CURLOPT_URL, '${url}');`,
+    "curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);",
+    `curl_setopt($ch, CURLOPT_CUSTOMREQUEST, '${method}');`,
+  ];
+  if (hdrs.length > 0) {
+    lines.push("", "curl_setopt($ch, CURLOPT_HTTPHEADER, [");
+    for (const h of hdrs) lines.push(`    '${h.key}: ${h.value}',`);
+    lines.push("]);");
+  }
+  if (body.trim() && method !== "GET") {
+    lines.push("", `curl_setopt($ch, CURLOPT_POSTFIELDS, '${body}');`);
+  }
+  lines.push(
+    "",
+    "$response = curl_exec($ch);",
+    "curl_close($ch);",
+    "",
+    "echo $response;",
+  );
+  return lines.join("\n");
+}
+
+function generateGo(
+  method: string,
+  url: string,
+  headers: HeaderEntry[],
+  body: string,
+): string {
+  const hdrs = headers.filter((h) => h.enabled && h.key);
+  const hasBody = body.trim() && method !== "GET";
+  const imports = ["fmt", "io", "net/http"];
+  if (hasBody) imports.push("strings");
+  imports.sort();
+  const lines = [
+    "package main",
+    "",
+    "import (",
+    ...imports.map((i) => `    "${i}"`),
+    ")",
+    "",
+    "func main() {",
+  ];
+  if (hasBody) {
+    lines.push(`    body := strings.NewReader(\`${body}\`)`);
+    lines.push(`    req, _ := http.NewRequest("${method}", "${url}", body)`);
+  } else {
+    lines.push(`    req, _ := http.NewRequest("${method}", "${url}", nil)`);
+  }
+  for (const h of hdrs) {
+    lines.push(`    req.Header.Set("${h.key}", "${h.value}")`);
+  }
+  lines.push(
+    "",
+    "    resp, _ := http.DefaultClient.Do(req)",
+    "    defer resp.Body.Close()",
+    "",
+    "    data, _ := io.ReadAll(resp.Body)",
+    "    fmt.Println(string(data))",
+    "}",
+  );
+  return lines.join("\n");
+}
+
+function generateCode(
+  lang: CodeLang,
+  method: string,
+  url: string,
+  headers: HeaderEntry[],
+  body: string,
+): string {
+  switch (lang) {
+    case "curl":
+      return generateCurl(method, url, headers, body);
+    case "node":
+      return generateNode(method, url, headers, body);
+    case "python":
+      return generatePython(method, url, headers, body);
+    case "php":
+      return generatePHP(method, url, headers, body);
+    case "go":
+      return generateGo(method, url, headers, body);
+  }
+}
+
+// ─── Confirm Modal ─────────────────────────────────────────────────────────────
+function ConfirmModal({
+  title,
+  description,
+  confirmLabel = "Confirmar",
+  dangerConfirm = false,
+  onConfirm,
+  onCancel,
+}: {
+  title: string;
+  description: string;
+  confirmLabel?: string;
+  dangerConfirm?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div
+        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        onClick={onCancel}
+      />
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 4 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.96, y: 4 }}
+        transition={{ duration: 0.15 }}
+        className="relative w-80 rounded-xl border border-white/10 bg-[#141415] p-6 shadow-2xl"
+      >
+        <h3 className="text-[15px] font-medium text-white">{title}</h3>
+        <p className="mt-1.5 text-[13px] text-white/45">{description}</p>
+        <div className="mt-5 flex gap-2 justify-end">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="px-4 py-2 rounded-lg text-[12px] text-white/50 hover:text-white/80 transition-colors"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            className={[
+              "px-4 py-2 rounded-lg text-[12px] font-medium transition-colors",
+              dangerConfirm
+                ? "bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 border border-rose-500/30"
+                : "bg-white/10 text-white hover:bg-white/15",
+            ].join(" ")}
+          >
+            {confirmLabel}
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+// ─── Slide Panel ───────────────────────────────────────────────────────────────
+function SlidePanel({
+  title,
+  onClose,
+  children,
+  width = 520,
+}: {
+  title: string;
+  onClose: () => void;
+  children: React.ReactNode;
+  width?: number;
+}) {
+  return (
+    <div className="fixed inset-0 z-40 flex">
+      <div className="flex-1 bg-black/40 backdrop-blur-sm" onClick={onClose} />
+      <motion.aside
+        initial={{ x: "100%" }}
+        animate={{ x: 0 }}
+        exit={{ x: "100%" }}
+        transition={{ type: "spring", stiffness: 320, damping: 32 }}
+        style={{ width }}
+        className="flex flex-col bg-[#0a0a0b] border-l border-white/6 h-full overflow-hidden"
+      >
+        <div className="flex shrink-0 items-center justify-between border-b border-white/6 px-6 py-4">
+          <h2 className="text-[14px] font-medium text-white">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-white/30 hover:text-white/70 transition-colors"
+          >
+            <XIcon className="size-4" />
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto">{children}</div>
+      </motion.aside>
+    </div>
+  );
+}
+
+// ─── History Panel ─────────────────────────────────────────────────────────────
+const MOCK_HISTORY = [
+  {
+    id: "h1",
+    time: "hoje 14:32",
+    action: "Endpoint adicionado",
+    detail: "POST /v1/apps",
+  },
+  {
+    id: "h2",
+    time: "hoje 11:15",
+    action: "Header atualizado",
+    detail: "Authorization em Listar apps",
+  },
+  {
+    id: "h3",
+    time: "hoje 09:40",
+    action: "Response 404 adicionado",
+    detail: "GET /v1/apps",
+  },
+  {
+    id: "h4",
+    time: "ontem 17:22",
+    action: "Versao criada",
+    detail: "v1 publicada",
+  },
+  {
+    id: "h5",
+    time: "ontem 16:10",
+    action: "Query param adicionado",
+    detail: "limit em GET /v1/invoices",
+  },
+  {
+    id: "h6",
+    time: "ontem 14:05",
+    action: "Endpoint removido",
+    detail: "DELETE /v1/apps/{id}",
+  },
+  {
+    id: "h7",
+    time: "2 dias atras",
+    action: "Projeto criado",
+    detail: "Versao inicial",
+  },
+];
+
+function HistoryPanel({ onClose }: { onClose: () => void }) {
+  return (
+    <SlidePanel title="Historico" onClose={onClose} width={420}>
+      <div className="px-6 py-5 space-y-1">
+        {MOCK_HISTORY.map((entry) => (
+          <div
+            key={entry.id}
+            className="flex items-start gap-3 py-3 border-b border-white/5"
+          >
+            <div className="mt-0.5 size-1.5 rounded-full bg-white/20 shrink-0 mt-2" />
+            <div className="flex-1 min-w-0">
+              <p className="text-[13px] text-white/70">{entry.action}</p>
+              <p className="text-[12px] font-mono text-white/35 truncate">
+                {entry.detail}
+              </p>
+            </div>
+            <p className="shrink-0 text-[11px] text-white/25">{entry.time}</p>
+          </div>
+        ))}
+      </div>
+    </SlidePanel>
+  );
+}
+
+// ─── Settings Panel ────────────────────────────────────────────────────────────
+function SettingsPanel({
+  name,
+  baseUrl,
+  environment,
+  description,
+  onNameChange,
+  onBaseUrlChange,
+  onEnvironmentChange,
+  onDescriptionChange,
+  onClose,
+}: {
+  name: string;
+  baseUrl: string;
+  environment: string;
+  description: string;
+  onNameChange: (v: string) => void;
+  onBaseUrlChange: (v: string) => void;
+  onEnvironmentChange: (v: string) => void;
+  onDescriptionChange: (v: string) => void;
+  onClose: () => void;
+}) {
+  return (
+    <SlidePanel title="Configuracoes do projeto" onClose={onClose} width={440}>
+      <div className="px-6 py-5 space-y-5">
+        <div>
+          <label className="block text-[11px] text-white/30 uppercase tracking-wider mb-1.5">
+            Nome
+          </label>
+          <input
+            value={name}
+            onChange={(e) => onNameChange(e.target.value)}
+            className="w-full bg-white/5 border border-white/8 rounded-lg px-3 py-2 text-[13px] text-white outline-none focus:border-white/20 transition-colors"
+          />
+        </div>
+
+        <div>
+          <label className="block text-[11px] text-white/30 uppercase tracking-wider mb-1.5">
+            Base URL
+          </label>
+          <input
+            value={baseUrl}
+            onChange={(e) => onBaseUrlChange(e.target.value)}
+            className="w-full bg-white/5 border border-white/8 rounded-lg px-3 py-2 text-[13px] font-mono text-white outline-none focus:border-white/20 transition-colors"
+          />
+        </div>
+
+        <div>
+          <label className="block text-[11px] text-white/30 uppercase tracking-wider mb-1.5">
+            Ambiente
+          </label>
+          <select
+            value={environment}
+            onChange={(e) => onEnvironmentChange(e.target.value)}
+            className="w-full bg-white/5 border border-white/8 rounded-lg px-3 py-2 text-[13px] text-white outline-none focus:border-white/20 transition-colors cursor-pointer"
+          >
+            <option value="Sandbox" className="bg-[#0f0f10]">
+              Sandbox
+            </option>
+            <option value="Production" className="bg-[#0f0f10]">
+              Production
+            </option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-[11px] text-white/30 uppercase tracking-wider mb-1.5">
+            Descricao
+          </label>
+          <textarea
+            value={description}
+            onChange={(e) => onDescriptionChange(e.target.value)}
+            rows={3}
+            className="w-full bg-white/5 border border-white/8 rounded-lg px-3 py-2 text-[13px] text-white outline-none focus:border-white/20 transition-colors resize-none"
+          />
+        </div>
+
+        <p className="text-[11px] text-white/20">
+          As alteracoes sao salvas localmente e resetam ao recarregar a pagina.
+        </p>
+      </div>
+    </SlidePanel>
+  );
+}
 
 // ─── Inline editable span ──────────────────────────────────────────────────────
 function Editable({
@@ -71,7 +629,7 @@ function Editable({
         onChange(e.currentTarget.textContent ?? "");
       }}
       className={[
-        "outline-none break-words",
+        "outline-none wrap-break-word",
         mono ? "font-mono" : "",
         "empty:before:content-[attr(data-placeholder)] empty:before:text-white/20",
         className,
@@ -80,7 +638,7 @@ function Editable({
   );
 }
 
-// ─── Code block with line numbers ─────────────────────────────────────────────
+// ─── Code block with line numbers ──────────────────────────────────────────────
 function CodeBlock({
   code,
   maxLines = 13,
@@ -138,7 +696,7 @@ function ViewTabs({
   onChange: (t: Tab) => void;
 }) {
   return (
-    <div className="flex gap-0 border-b border-white/[0.06]">
+    <div className="flex gap-0 border-b border-white/6">
       {(["code", "form"] as Tab[]).map((t) => (
         <button
           key={t}
@@ -162,53 +720,840 @@ function ViewTabs({
   );
 }
 
-// ─── Field row ─────────────────────────────────────────────────────────────────
-function FieldRow({
-  name,
-  description,
-  type,
-  required,
-  expandable,
+// ─── Method selector (pills) ───────────────────────────────────────────────────
+function MethodSelector({
+  value,
+  onChange,
 }: {
-  name: string;
-  description: string;
-  type?: string;
-  required?: boolean;
-  expandable?: boolean;
+  value: ProjectRoute["method"];
+  onChange: (m: ProjectRoute["method"]) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const dot = name.indexOf(".");
-  const base = dot >= 0 ? name.slice(0, dot) : name;
-  const suffix = dot >= 0 ? name.slice(dot) : "";
+  return (
+    <div className="flex gap-1">
+      {METHODS.map((m) => {
+        const active = m === value;
+        const { text, bg, border } = METHOD_COLOR[m];
+        return (
+          <button
+            key={m}
+            type="button"
+            onClick={() => onChange(m)}
+            className={[
+              "px-2.5 py-1 rounded-md font-mono text-[11px] font-semibold transition-all duration-150 border",
+              active
+                ? `${text} ${bg} ${border}`
+                : "text-white/20 bg-transparent border-transparent hover:text-white/40 hover:bg-white/3",
+            ].join(" ")}
+          >
+            {m}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── Section wrapper ───────────────────────────────────────────────────────────
+function SectionBlock({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="mb-8">
+      <h2 className="mb-3 text-[14px] font-medium text-white/80 uppercase tracking-[0.08em]">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+// ─── Headers editor ────────────────────────────────────────────────────────────
+function HeadersEditor({
+  headers,
+  onChange,
+}: {
+  headers: HeaderEntry[];
+  onChange: (h: HeaderEntry[]) => void;
+}) {
+  const [showMenu, setShowMenu] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showMenu) return;
+    function handleClick(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setShowMenu(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [showMenu]);
+
+  function updateHeader(
+    id: string,
+    field: keyof HeaderEntry,
+    value: string | boolean,
+  ) {
+    onChange(headers.map((h) => (h.id === id ? { ...h, [field]: value } : h)));
+  }
+
+  function addCommonHeader(common: (typeof COMMON_HEADERS)[number]) {
+    onChange([
+      ...headers,
+      {
+        id: createHeaderId(),
+        key: common.key,
+        value: common.value,
+        description: common.description,
+        enabled: true,
+      },
+    ]);
+    setShowMenu(false);
+  }
+
+  function addCustomHeader() {
+    onChange([
+      ...headers,
+      {
+        id: createHeaderId(),
+        key: "",
+        value: "",
+        description: "",
+        enabled: true,
+      },
+    ]);
+    setShowMenu(false);
+  }
+
+  function removeHeader(id: string) {
+    onChange(headers.filter((h) => h.id !== id));
+  }
 
   return (
-    <div className="border-t border-white/[0.05]">
-      <div
-        className={`flex items-center gap-2 px-4 py-2.5 ${expandable ? "cursor-pointer hover:bg-white/[0.02]" : ""}`}
-        onClick={() => expandable && setOpen((v) => !v)}
-      >
-        {expandable && (
+    <div>
+      <div className="rounded-xl border border-white/7 overflow-hidden">
+        <div className="grid grid-cols-[1fr_1fr_1fr_auto_auto] gap-2 px-4 py-2 border-b border-white/6 text-[11px] text-white/25 uppercase tracking-wider">
+          <span>Key</span>
+          <span>Value</span>
+          <span>Description</span>
+          <span className="w-6" />
+          <span className="w-6" />
+        </div>
+
+        {headers.map((h) => (
+          <div
+            key={h.id}
+            className={[
+              "grid grid-cols-[1fr_1fr_1fr_auto_auto] gap-2 px-4 py-2.5 border-b border-white/5 items-center",
+              h.enabled ? "" : "opacity-40",
+            ].join(" ")}
+          >
+            <input
+              value={h.key}
+              onChange={(e) => updateHeader(h.id, "key", e.target.value)}
+              placeholder="Header-Name"
+              className="bg-transparent font-mono text-[12px] text-white/60 outline-none placeholder-white/15"
+            />
+            <input
+              value={h.value}
+              onChange={(e) => updateHeader(h.id, "value", e.target.value)}
+              placeholder="value"
+              className="bg-transparent font-mono text-[12px] text-white/60 outline-none placeholder-white/15"
+            />
+            <input
+              value={h.description}
+              onChange={(e) =>
+                updateHeader(h.id, "description", e.target.value)
+              }
+              placeholder="Description"
+              className="bg-transparent text-[12px] text-white/40 outline-none placeholder-white/15"
+            />
+            <button
+              type="button"
+              onClick={() => updateHeader(h.id, "enabled", !h.enabled)}
+              className="text-white/25 hover:text-white/50 transition-colors"
+            >
+              {h.enabled ? (
+                <ToggleRightIcon className="size-4 text-emerald-400/60" />
+              ) : (
+                <ToggleLeftIcon className="size-4" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => removeHeader(h.id)}
+              className="text-white/20 hover:text-rose-400 transition-colors"
+            >
+              <Trash2Icon className="size-3" />
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <div className="relative mt-1" ref={menuRef}>
+        <button
+          type="button"
+          onClick={() => setShowMenu((v) => !v)}
+          className="flex items-center gap-2 px-1 py-2 text-[12px] text-white/25 hover:text-white/50 transition-colors"
+        >
+          <PlusIcon className="size-3" />
+          Add header
           <ChevronDownIcon
-            className={`size-3 shrink-0 text-white/30 transition-transform ${open ? "" : "-rotate-90"}`}
+            className={`size-3 transition-transform ${showMenu ? "rotate-180" : ""}`}
+          />
+        </button>
+
+        <AnimatePresence>
+          {showMenu && (
+            <motion.div
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.12 }}
+              className="absolute left-0 top-full z-20 mt-1 w-80 rounded-lg border border-white/8 bg-[#141415] shadow-xl overflow-hidden"
+            >
+              <p className="px-4 py-2 text-[10px] text-white/25 uppercase tracking-wider border-b border-white/6">
+                Headers comuns
+              </p>
+              {COMMON_HEADERS.map((ch) => (
+                <button
+                  key={ch.key}
+                  type="button"
+                  onClick={() => addCommonHeader(ch)}
+                  className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-white/4 transition-colors border-b border-white/4"
+                >
+                  <div className="min-w-0">
+                    <p className="font-mono text-[12px] text-white/70">
+                      {ch.key}
+                    </p>
+                    <p className="text-[11px] text-white/30 truncate">
+                      {ch.value}
+                    </p>
+                    <p className="text-[11px] text-white/20 mt-0.5">
+                      {ch.description}
+                    </p>
+                  </div>
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={addCustomHeader}
+                className="flex w-full items-center gap-2 px-4 py-2.5 text-left hover:bg-white/4 transition-colors"
+              >
+                <PlusIcon className="size-3 text-white/30" />
+                <span className="text-[12px] text-white/40">
+                  Header customizado...
+                </span>
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
+// ─── Params editor ─────────────────────────────────────────────────────────────
+function ParamsEditor({
+  params,
+  onChange,
+  addLabel,
+}: {
+  params: ParamEntry[];
+  onChange: (p: ParamEntry[]) => void;
+  addLabel: string;
+}) {
+  function updateParam(
+    id: string,
+    field: keyof ParamEntry,
+    value: string | boolean,
+  ) {
+    onChange(params.map((p) => (p.id === id ? { ...p, [field]: value } : p)));
+  }
+
+  function addParam() {
+    onChange([
+      ...params,
+      {
+        id: createParamId(),
+        key: "",
+        value: "",
+        description: "",
+        required: false,
+      },
+    ]);
+  }
+
+  function removeParam(id: string) {
+    onChange(params.filter((p) => p.id !== id));
+  }
+
+  if (params.length === 0) {
+    return (
+      <button
+        type="button"
+        onClick={addParam}
+        className="flex items-center gap-2 text-[12px] text-white/25 hover:text-white/50 transition-colors"
+      >
+        <PlusIcon className="size-3" />
+        {addLabel}
+      </button>
+    );
+  }
+
+  return (
+    <div className="rounded-xl border border-white/7 overflow-hidden">
+      <div className="grid grid-cols-[1fr_1fr_1fr_auto_auto] gap-2 px-4 py-2 border-b border-white/6 text-[11px] text-white/25 uppercase tracking-wider">
+        <span>Key</span>
+        <span>Value</span>
+        <span>Description</span>
+        <span className="w-16 text-center">Obrigatório</span>
+        <span className="w-5" />
+      </div>
+
+      {params.map((p) => (
+        <div
+          key={p.id}
+          className="grid grid-cols-[1fr_1fr_1fr_auto_auto] gap-2 px-4 py-2.5 border-b border-white/5 items-center"
+        >
+          <input
+            value={p.key}
+            onChange={(e) => updateParam(p.id, "key", e.target.value)}
+            placeholder="key"
+            className="bg-transparent font-mono text-[12px] text-white/60 outline-none placeholder-white/15"
+          />
+          <input
+            value={p.value}
+            onChange={(e) => updateParam(p.id, "value", e.target.value)}
+            placeholder="value"
+            className="bg-transparent font-mono text-[12px] text-white/60 outline-none placeholder-white/15"
+          />
+          <input
+            value={p.description}
+            onChange={(e) => updateParam(p.id, "description", e.target.value)}
+            placeholder="Description"
+            className="bg-transparent text-[12px] text-white/40 outline-none placeholder-white/15"
+          />
+          <button
+            type="button"
+            onClick={() => updateParam(p.id, "required", !p.required)}
+            className={[
+              "text-[13px] transition-colors w-16 text-center",
+              p.required
+                ? "text-rose-400"
+                : "text-white/15 hover:text-white/30",
+            ].join(" ")}
+          >
+            ★
+          </button>
+          <button
+            type="button"
+            onClick={() => removeParam(p.id)}
+            className="text-white/20 hover:text-rose-400 transition-colors w-5"
+          >
+            <Trash2Icon className="size-3" />
+          </button>
+        </div>
+      ))}
+
+      <button
+        type="button"
+        onClick={addParam}
+        className="flex w-full items-center gap-2 px-4 py-2.5 text-[12px] text-white/25 hover:text-white/50 transition-colors"
+      >
+        <PlusIcon className="size-3" />
+        {addLabel}
+      </button>
+    </div>
+  );
+}
+
+// ─── Recursive field editor ─────────────────────────────────────────────────────
+function FieldEditor({
+  fields,
+  onChange,
+  depth = 0,
+}: {
+  fields: Field[];
+  onChange: (f: Field[]) => void;
+  depth?: number;
+}) {
+  function updateField(id: string, updates: Partial<Field>) {
+    onChange(
+      fields.map((f) => {
+        if (f.id !== id) return f;
+        const updated = { ...f, ...updates };
+        if (
+          (updates.type === "object" || updates.type === "array") &&
+          !updated.children
+        ) {
+          updated.children = [];
+        }
+        if (
+          updates.type &&
+          updates.type !== "object" &&
+          updates.type !== "array"
+        ) {
+          updated.children = undefined;
+        }
+        return updated;
+      }),
+    );
+  }
+
+  function removeField(id: string) {
+    onChange(fields.filter((f) => f.id !== id));
+  }
+
+  function addField() {
+    onChange([...fields, createEmptyField()]);
+  }
+
+  function updateChildren(parentId: string, newChildren: Field[]) {
+    onChange(
+      fields.map((f) =>
+        f.id === parentId ? { ...f, children: newChildren } : f,
+      ),
+    );
+  }
+
+  return (
+    <div>
+      {fields.map((field) => (
+        <FieldItem
+          key={field.id}
+          field={field}
+          depth={depth}
+          onUpdate={(updates) => updateField(field.id, updates)}
+          onRemove={() => removeField(field.id)}
+          onChildrenChange={(children) => updateChildren(field.id, children)}
+        />
+      ))}
+      <button
+        type="button"
+        onClick={addField}
+        className="flex w-full items-center gap-2 px-4 py-2.5 text-[12px] text-white/25 hover:text-white/50 transition-colors"
+        style={{ paddingLeft: `${depth * 24 + 16}px` }}
+      >
+        <PlusIcon className="size-3" />
+        Add field
+      </button>
+    </div>
+  );
+}
+
+function FieldItem({
+  field,
+  depth,
+  onUpdate,
+  onRemove,
+  onChildrenChange,
+}: {
+  field: Field;
+  depth: number;
+  onUpdate: (updates: Partial<Field>) => void;
+  onRemove: () => void;
+  onChildrenChange: (children: Field[]) => void;
+}) {
+  const [open, setOpen] = useState(true);
+  const hasChildren =
+    (field.type === "object" || field.type === "array") &&
+    field.children !== undefined;
+
+  return (
+    <div className="border-t border-white/5">
+      <div
+        className="flex items-center gap-2 py-2.5 pr-3"
+        style={{ paddingLeft: `${depth * 24 + 16}px` }}
+      >
+        {hasChildren ? (
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            className="shrink-0"
+          >
+            <ChevronDownIcon
+              className={`size-3 text-white/30 transition-transform ${open ? "" : "-rotate-90"}`}
+            />
+          </button>
+        ) : (
+          <span className="w-3 shrink-0" />
+        )}
+
+        <input
+          value={field.key}
+          onChange={(e) => onUpdate({ key: e.target.value })}
+          placeholder="key"
+          className="w-24 shrink-0 bg-transparent font-mono text-[12px] text-white/60 outline-none placeholder-white/15"
+        />
+
+        <select
+          value={field.type}
+          onChange={(e) => onUpdate({ type: e.target.value as FieldType })}
+          className="bg-transparent border-none outline-none text-[11px] text-white/30 cursor-pointer shrink-0"
+        >
+          {FIELD_TYPES.map((t) => (
+            <option key={t} value={t} className="bg-[#0f0f10]">
+              {t}
+            </option>
+          ))}
+        </select>
+
+        {!hasChildren && (
+          <input
+            value={field.value}
+            onChange={(e) => onUpdate({ value: e.target.value })}
+            placeholder="value"
+            className="flex-1 min-w-0 bg-transparent font-mono text-[12px] text-white/40 outline-none placeholder-white/10"
           />
         )}
-        <span className="font-mono text-[13px] text-white/50 flex-1">
-          {base}
-          {suffix && (
-            <strong className="font-semibold text-white/80">{suffix}</strong>
-          )}
-        </span>
-        {type && (
-          <span className="flex items-center gap-1.5">
-            <span className="text-[12px] text-white/30">{type}</span>
-            <ChevronDownIcon className="size-3 text-white/20" />
-          </span>
-        )}
-        {required && <span className="text-rose-400 text-[13px]">★</span>}
+        {hasChildren && <span className="flex-1" />}
+
+        <input
+          value={field.description}
+          onChange={(e) => onUpdate({ description: e.target.value })}
+          placeholder="description"
+          className="w-36 shrink-0 bg-transparent text-[11px] text-white/30 outline-none placeholder-white/10"
+        />
+
+        <button
+          type="button"
+          onClick={() => onUpdate({ required: !field.required })}
+          className={[
+            "text-[12px] transition-colors shrink-0",
+            field.required
+              ? "text-rose-400"
+              : "text-white/15 hover:text-white/30",
+          ].join(" ")}
+        >
+          ★
+        </button>
+
+        <button
+          type="button"
+          onClick={onRemove}
+          className="text-white/20 hover:text-rose-400 transition-colors shrink-0"
+        >
+          <Trash2Icon className="size-3" />
+        </button>
       </div>
-      <p className="px-4 pb-3 text-[13px] leading-relaxed text-white/40">
-        {description}
+
+      {hasChildren && open && (
+        <AnimatePresence>
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+          >
+            <FieldEditor
+              fields={field.children ?? []}
+              onChange={onChildrenChange}
+              depth={depth + 1}
+            />
+          </motion.div>
+        </AnimatePresence>
+      )}
+    </div>
+  );
+}
+
+// ─── Body section ──────────────────────────────────────────────────────────────
+function BodySection({
+  fields,
+  raw,
+  description,
+  onFieldsChange,
+  onRawChange,
+  onDescriptionChange,
+  tabId,
+}: {
+  fields: Field[];
+  raw: string;
+  description: string;
+  onFieldsChange: (f: Field[]) => void;
+  onRawChange: (s: string) => void;
+  onDescriptionChange: (s: string) => void;
+  tabId: string;
+}) {
+  const [tab, setTab] = useState<Tab>("form");
+  const [jsonError, setJsonError] = useState(false);
+  const lastSource = useRef<"code" | "form">("form");
+
+  function handleTabChange(newTab: Tab) {
+    if (newTab === "form" && lastSource.current === "code") {
+      const parsed = jsonToFields(raw);
+      if (parsed.length > 0 || raw.trim() === "{}" || raw.trim() === "[]") {
+        onFieldsChange(mergeFieldsMeta(parsed, fields));
+        setJsonError(false);
+      } else if (raw.trim() !== "") {
+        setJsonError(true);
+      }
+    } else if (newTab === "code" && lastSource.current === "form") {
+      onRawChange(fieldsToJson(fields));
+      setJsonError(false);
+    }
+    setTab(newTab);
+  }
+
+  return (
+    <div>
+      <p className="mb-3">
+        <Editable
+          value={description}
+          onChange={onDescriptionChange}
+          placeholder="Add a description..."
+          className="text-[13px] text-white/30"
+        />
       </p>
+
+      <div className="rounded-xl border border-white/7 overflow-hidden">
+        <ViewTabs id={tabId} active={tab} onChange={handleTabChange} />
+        <div className="p-4">
+          {tab === "code" ? (
+            <textarea
+              value={raw}
+              onChange={(e) => {
+                lastSource.current = "code";
+                onRawChange(e.target.value);
+              }}
+              rows={8}
+              className="w-full bg-transparent font-mono text-[12px] text-white/60 outline-none resize-none leading-relaxed placeholder-white/15"
+              placeholder={"{\n  \n}"}
+            />
+          ) : (
+            <div>
+              {jsonError && (
+                <p className="mb-2 text-[11px] text-rose-400/70">
+                  JSON invalido — mostrando ultima versao valida
+                </p>
+              )}
+              <FieldEditor
+                fields={fields}
+                onChange={(f) => {
+                  lastSource.current = "form";
+                  onFieldsChange(f);
+                }}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Response section ──────────────────────────────────────────────────────────
+function ResponseSection({
+  responses,
+  onChange,
+}: {
+  responses: ResponseDefinition[];
+  onChange: (r: ResponseDefinition[]) => void;
+}) {
+  const [activeId, setActiveId] = useState(responses[0]?.id ?? "");
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [showAddMenu, setShowAddMenu] = useState(false);
+  const addMenuRef = useRef<HTMLDivElement>(null);
+  const active = responses.find((r) => r.id === activeId) ?? responses[0];
+
+  useEffect(() => {
+    if (!showAddMenu) return;
+    function handleClick(e: MouseEvent) {
+      if (
+        addMenuRef.current &&
+        !addMenuRef.current.contains(e.target as Node)
+      ) {
+        setShowAddMenu(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [showAddMenu]);
+
+  function updateResponse(
+    id: string,
+    updater: (r: ResponseDefinition) => ResponseDefinition,
+  ) {
+    onChange(responses.map((r) => (r.id === id ? updater(r) : r)));
+  }
+
+  function addResponseWithCode(code: number) {
+    const id = createResponseId();
+    onChange([
+      ...responses,
+      {
+        id,
+        statusCode: code,
+        description: "",
+        body: [],
+        bodyRaw:
+          code >= 400
+            ? `{\n  "error": "${getStatusText(code) || "Error"}"\n}`
+            : '{\n  "ok": true\n}',
+      },
+    ]);
+    setActiveId(id);
+    setShowAddMenu(false);
+  }
+
+  function removeResponse(id: string) {
+    const next = responses.filter((r) => r.id !== id);
+    onChange(next);
+    if (activeId === id) setActiveId(next[0]?.id ?? "");
+  }
+
+  function handleDragStart(e: React.DragEvent, idx: number) {
+    setDragIdx(idx);
+    e.dataTransfer.effectAllowed = "move";
+  }
+
+  function handleDragOver(e: React.DragEvent, idx: number) {
+    e.preventDefault();
+    if (dragIdx === null || dragIdx === idx) return;
+    const reordered = [...responses];
+    const [moved] = reordered.splice(dragIdx, 1);
+    reordered.splice(idx, 0, moved);
+    onChange(reordered);
+    setDragIdx(idx);
+  }
+
+  function handleDragEnd() {
+    setDragIdx(null);
+  }
+
+  return (
+    <div>
+      <div className="flex items-center border-b border-white/6">
+        {responses.map((r, idx) => (
+          <button
+            key={r.id}
+            type="button"
+            draggable
+            onDragStart={(e) => handleDragStart(e, idx)}
+            onDragOver={(e) => handleDragOver(e, idx)}
+            onDragEnd={handleDragEnd}
+            onClick={() => setActiveId(r.id)}
+            className={[
+              "relative flex items-center gap-1.5 px-4 py-2.5 font-mono text-[12px] transition-all cursor-grab active:cursor-grabbing select-none",
+              r.id === activeId
+                ? statusColor(r.statusCode)
+                : "text-white/25 hover:text-white/50",
+              dragIdx === idx ? "opacity-40" : "",
+            ].join(" ")}
+          >
+            {r.statusCode}
+            {getStatusText(r.statusCode) && (
+              <span className="font-sans text-[11px] text-white/30">
+                {getStatusText(r.statusCode)}
+              </span>
+            )}
+            {r.id === activeId && (
+              <motion.div
+                layoutId="res-status"
+                className={`absolute bottom-0 left-0 right-0 h-[1.5px] ${statusBg(r.statusCode)}`}
+              />
+            )}
+          </button>
+        ))}
+
+        <div className="relative ml-auto" ref={addMenuRef}>
+          <button
+            type="button"
+            onClick={() => setShowAddMenu((v) => !v)}
+            className="px-3 py-2.5 text-white/20 hover:text-white/50 transition-colors"
+          >
+            <PlusIcon className="size-3.5" />
+          </button>
+
+          <AnimatePresence>
+            {showAddMenu && (
+              <motion.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.12 }}
+                className="absolute right-0 top-full mt-1 z-20 w-52 max-h-64 overflow-y-auto rounded-lg border border-white/8 bg-[#141415] shadow-xl"
+              >
+                {Object.entries(HTTP_STATUS_TEXT).map(([code, text]) => (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => addResponseWithCode(Number(code))}
+                    className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-white/4 transition-colors"
+                  >
+                    <span
+                      className={`font-mono text-[12px] ${statusColor(Number(code))}`}
+                    >
+                      {code}
+                    </span>
+                    <span className="text-[11px] text-white/35">{text}</span>
+                  </button>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {responses.length > 1 && active && (
+          <button
+            type="button"
+            onClick={() => removeResponse(active.id)}
+            className="px-3 text-white/20 hover:text-rose-400 transition-colors"
+          >
+            <Trash2Icon className="size-3.5" />
+          </button>
+        )}
+      </div>
+
+      {active && (
+        <div className="rounded-xl border border-white/7 overflow-hidden mt-0 rounded-tl-none rounded-tr-none border-t-0">
+          <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/6">
+            <span className="text-[11px] text-white/25 uppercase tracking-wider shrink-0">
+              Status
+            </span>
+            <select
+              value={active.statusCode}
+              onChange={(e) =>
+                updateResponse(active.id, (r) => ({
+                  ...r,
+                  statusCode: Number(e.target.value),
+                }))
+              }
+              className={`bg-transparent font-mono text-[12px] outline-none cursor-pointer ${statusColor(active.statusCode)}`}
+            >
+              {Object.entries(HTTP_STATUS_TEXT).map(([code, text]) => (
+                <option
+                  key={code}
+                  value={code}
+                  className="bg-[#0f0f10] text-white"
+                >
+                  {code} {text}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <BodySection
+            fields={active.body}
+            raw={active.bodyRaw}
+            description={active.description}
+            onFieldsChange={(f) =>
+              updateResponse(active.id, (r) => ({ ...r, body: f }))
+            }
+            onRawChange={(s) =>
+              updateResponse(active.id, (r) => ({ ...r, bodyRaw: s }))
+            }
+            onDescriptionChange={(s) =>
+              updateResponse(active.id, (r) => ({ ...r, description: s }))
+            }
+            tabId={`res-${active.id}`}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -230,7 +1575,7 @@ function RouteItem({
       onClick={onClick}
       className={[
         "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors duration-150",
-        active ? "bg-white/[0.06]" : "hover:bg-white/[0.03]",
+        active ? "bg-white/6" : "hover:bg-white/3",
       ].join(" ")}
     >
       <span
@@ -243,6 +1588,157 @@ function RouteItem({
   );
 }
 
+// ─── Sections sidebar tab ─────────────────────────────────────────────────────
+function SectionsSidebar({
+  sections,
+  routes,
+  selectedId,
+  onRouteSelect,
+  onSectionAdd,
+  onSectionRename,
+  onSectionDelete,
+}: {
+  sections: RouteSection[];
+  routes: ProjectRoute[];
+  selectedId: string;
+  onRouteSelect: (id: string) => void;
+  onSectionAdd: (name: string) => void;
+  onSectionRename: (id: string, name: string) => void;
+  onSectionDelete: (id: string) => void;
+}) {
+  const [addingSection, setAddingSection] = useState(false);
+  const [newSectionName, setNewSectionName] = useState("");
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const newInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (addingSection) {
+      newInputRef.current?.focus();
+    }
+  }, [addingSection]);
+
+  function handleAddSection() {
+    const name = newSectionName.trim();
+    if (name) {
+      onSectionAdd(name);
+    }
+    setNewSectionName("");
+    setAddingSection(false);
+  }
+
+  function toggleCollapse(id: string) {
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  }
+
+  const unassigned = routes.filter((r) => !r.sectionId);
+
+  return (
+    <div className="flex-1 overflow-y-auto py-2 px-2">
+      {sections.map((sec) => {
+        const secRoutes = routes.filter((r) => r.sectionId === sec.id);
+        const isCollapsed = collapsed.has(sec.id);
+        return (
+          <div key={sec.id} className="mb-1">
+            <div className="flex items-center gap-1 px-1 py-1 group">
+              <button
+                type="button"
+                onClick={() => toggleCollapse(sec.id)}
+                className="text-white/20 hover:text-white/50 transition-colors"
+              >
+                <ChevronDownIcon
+                  className={`size-3 transition-transform ${isCollapsed ? "-rotate-90" : ""}`}
+                />
+              </button>
+              <input
+                value={sec.name}
+                onChange={(e) => onSectionRename(sec.id, e.target.value)}
+                className="flex-1 min-w-0 bg-transparent text-[11px] font-medium text-white/40 uppercase tracking-[0.1em] outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => onSectionDelete(sec.id)}
+                className="opacity-0 group-hover:opacity-100 text-white/20 hover:text-rose-400 transition-all"
+              >
+                <Trash2Icon className="size-2.5" />
+              </button>
+            </div>
+            {!isCollapsed && (
+              <div className="space-y-0.5 pl-2">
+                {secRoutes.map((route) => (
+                  <RouteItem
+                    key={route.id}
+                    route={route}
+                    active={route.id === selectedId}
+                    onClick={() => onRouteSelect(route.id)}
+                  />
+                ))}
+                {secRoutes.length === 0 && (
+                  <p className="px-3 py-1.5 text-[11px] text-white/15">
+                    Sem endpoints
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
+
+      {unassigned.length > 0 && (
+        <div className="mb-1">
+          <p className="px-2 py-1 text-[11px] font-medium text-white/20 uppercase tracking-[0.1em]">
+            Sem seção
+          </p>
+          <div className="space-y-0.5 pl-2">
+            {unassigned.map((route) => (
+              <RouteItem
+                key={route.id}
+                route={route}
+                active={route.id === selectedId}
+                onClick={() => onRouteSelect(route.id)}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="mt-3 border-t border-white/5 pt-2">
+        {addingSection ? (
+          <div className="px-3 flex items-center gap-2">
+            <input
+              ref={newInputRef}
+              value={newSectionName}
+              onChange={(e) => setNewSectionName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleAddSection();
+                if (e.key === "Escape") {
+                  setAddingSection(false);
+                  setNewSectionName("");
+                }
+              }}
+              onBlur={handleAddSection}
+              placeholder="Nome da seção..."
+              className="flex-1 min-w-0 bg-transparent text-[12px] text-white/60 outline-none placeholder-white/20"
+            />
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setAddingSection(true)}
+            className="flex w-full items-center gap-2 px-3 py-1.5 text-[12px] text-white/25 hover:text-white/50 transition-colors"
+          >
+            <PlusIcon className="size-3" />
+            Nova seção
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // ─── Main ──────────────────────────────────────────────────────────────────────
 export function ProjectApiStudio({
   organization,
@@ -251,16 +1747,84 @@ export function ProjectApiStudio({
   organization: Organization;
   project: Project;
 }) {
-  const [routes, setRoutes] = useState<ProjectRoute[]>(project.routes);
-  const [selectedId, setSelectedId] = useState(project.routes[0]?.id ?? "");
-  const [saved, setSaved] = useState(false);
-  const [sidebarTab, setSidebarTab] = useState<"sections" | "endpoints">(
-    "endpoints",
+  // Version state
+  const [versions, setVersions] = useState<ProjectVersion[]>(project.versions);
+  const [activeVersionId, setActiveVersionId] = useState(
+    project.versions[0]?.id ?? "",
   );
-  const [reqTab, setReqTab] = useState<Tab>("form");
-  const [resTab, setResTab] = useState<Tab>("code");
-  const [resStatus, setResStatus] = useState("200");
+  const [showVersionMenu, setShowVersionMenu] = useState(false);
+  const [addingVersion, setAddingVersion] = useState(false);
+  const [newVersionName, setNewVersionName] = useState("");
+  const versionMenuRef = useRef<HTMLDivElement>(null);
+  const versionInputRef = useRef<HTMLInputElement>(null);
+
+  // Derived: active version
+  const activeVersion =
+    versions.find((v) => v.id === activeVersionId) ?? versions[0];
+  const routes = activeVersion?.routes ?? [];
+  const sections = activeVersion?.sections ?? [];
+
+  // Selection state
+  const [selectedId, setSelectedId] = useState(routes[0]?.id ?? "");
+  const [saved, setSaved] = useState(false);
+  const tabs = ["API", "Routes", "Settings"];
+  const [sidebarTab, setSidebarTab] = useState("sections");
   const [query, setQuery] = useState("");
+  const [codeLang, setCodeLang] = useState<CodeLang>("curl");
+  const [previewResponseId, setPreviewResponseId] = useState(
+    routes[0]?.responses[0]?.id ?? "",
+  );
+
+  // Panels
+  const [panelView, setPanelView] = useState<PanelView>(null);
+
+  // Delete confirmation
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+
+  // Resize right panel
+  const [rightWidth, setRightWidth] = useState(340);
+
+  // Settings state
+  const [projName, setProjName] = useState(project.name);
+  const [projBaseUrl, setProjBaseUrl] = useState(project.baseUrl);
+  const [projEnvironment, setProjEnvironment] = useState<string>(
+    project.environment,
+  );
+  const [projDescription, setProjDescription] = useState(project.description);
+
+  // Reset selected when switching versions
+  useEffect(() => {
+    const ver = versions.find((v) => v.id === activeVersionId);
+    if (ver) {
+      setSelectedId(ver.routes[0]?.id ?? "");
+      setPreviewResponseId(ver.routes[0]?.responses[0]?.id ?? "");
+    }
+  }, [activeVersionId]);
+
+  // Reset preview response when switching routes
+  useEffect(() => {
+    const route = routes.find((r) => r.id === selectedId);
+    if (route) setPreviewResponseId(route.responses[0]?.id ?? "");
+  }, [selectedId]);
+
+  // Version menu close on outside click
+  useEffect(() => {
+    if (!showVersionMenu) return;
+    function handleClick(e: MouseEvent) {
+      if (
+        versionMenuRef.current &&
+        !versionMenuRef.current.contains(e.target as Node)
+      ) {
+        setShowVersionMenu(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [showVersionMenu]);
+
+  useEffect(() => {
+    if (addingVersion) versionInputRef.current?.focus();
+  }, [addingVersion]);
 
   const selected = routes.find((r) => r.id === selectedId) ?? routes[0] ?? null;
   const filtered = routes.filter(
@@ -269,11 +1833,37 @@ export function ProjectApiStudio({
       r.path.toLowerCase().includes(query.toLowerCase()),
   );
 
-  function update(field: keyof ProjectRoute, value: string | number) {
-    if (!selected) return;
-    setRoutes((rs) =>
-      rs.map((r) => (r.id === selected.id ? { ...r, [field]: value } : r)),
+  // ── Version helpers ─────────────────────────────────────────────────────────
+  function updateVersion(updater: (v: ProjectVersion) => ProjectVersion) {
+    setVersions((vs) =>
+      vs.map((v) => (v.id === activeVersionId ? updater(v) : v)),
     );
+  }
+
+  function addVersion() {
+    const name = newVersionName.trim();
+    if (!name) return;
+    const id = createVersionId();
+    const newVersion: ProjectVersion = {
+      id,
+      name,
+      routes: [],
+      sections: [],
+    };
+    setVersions((vs) => [...vs, newVersion]);
+    setActiveVersionId(id);
+    setNewVersionName("");
+    setAddingVersion(false);
+    setShowVersionMenu(false);
+  }
+
+  // ── Route helpers ───────────────────────────────────────────────────────────
+  function updateRoute(updater: (r: ProjectRoute) => ProjectRoute) {
+    if (!selected) return;
+    updateVersion((v) => ({
+      ...v,
+      routes: v.routes.map((r) => (r.id === selected.id ? updater(r) : r)),
+    }));
   }
 
   function addRoute() {
@@ -284,20 +1874,94 @@ export function ProjectApiStudio({
       method: "GET",
       path: "/v1/new-route",
       summary: "",
-      auth: "private",
-      requestBody: '{\n  "key": "value"\n}',
-      pathParams: '{\n  "id": "resource_123"\n}',
-      responseStatus: 200,
-      responseBody: '{\n  "ok": true\n}',
+      headers: [
+        {
+          id: createHeaderId(),
+          key: "Authorization",
+          value: "Bearer <token>",
+          description: "Token de autenticacao",
+          enabled: true,
+        },
+        {
+          id: createHeaderId(),
+          key: "Content-Type",
+          value: "application/json",
+          description: "",
+          enabled: true,
+        },
+      ],
+      queryParams: [],
+      pathParams: [],
+      requestBodyDescription: "",
+      requestBody: [],
+      requestBodyRaw: '{\n  "key": "value"\n}',
+      responses: [
+        {
+          id: createResponseId(),
+          statusCode: 200,
+          description: "",
+          body: [],
+          bodyRaw: '{\n  "ok": true\n}',
+        },
+      ],
     };
-    setRoutes((rs) => [...rs, r]);
+    updateVersion((v) => ({ ...v, routes: [...v.routes, r] }));
     setSelectedId(id);
   }
 
   function deleteRoute(id: string) {
-    const next = routes.filter((r) => r.id !== id);
-    setRoutes(next);
-    setSelectedId(next[0]?.id ?? "");
+    updateVersion((v) => ({
+      ...v,
+      routes: v.routes.filter((r) => r.id !== id),
+    }));
+    const remaining = routes.filter((r) => r.id !== id);
+    setSelectedId(remaining[0]?.id ?? "");
+    setDeleteConfirmId(null);
+  }
+
+  // ── Section helpers ─────────────────────────────────────────────────────────
+  function addSection(name: string) {
+    const id = createSectionId();
+    updateVersion((v) => ({
+      ...v,
+      sections: [...v.sections, { id, name }],
+    }));
+  }
+
+  function renameSection(id: string, name: string) {
+    updateVersion((v) => ({
+      ...v,
+      sections: v.sections.map((s) => (s.id === id ? { ...s, name } : s)),
+    }));
+  }
+
+  function deleteSection(id: string) {
+    updateVersion((v) => ({
+      ...v,
+      sections: v.sections.filter((s) => s.id !== id),
+      routes: v.routes.map((r) =>
+        r.sectionId === id ? { ...r, sectionId: undefined } : r,
+      ),
+    }));
+  }
+
+  // ── Resize handle ───────────────────────────────────────────────────────────
+  function handleResizeStart(e: React.MouseEvent) {
+    const startX = e.clientX;
+    const startWidth = rightWidth;
+
+    const onMove = (e: MouseEvent) => {
+      const delta = startX - e.clientX;
+      setRightWidth(Math.max(240, Math.min(620, startWidth + delta)));
+    };
+
+    const onUp = () => {
+      document.removeEventListener("mousemove", onMove);
+      document.removeEventListener("mouseup", onUp);
+    };
+
+    document.addEventListener("mousemove", onMove);
+    document.addEventListener("mouseup", onUp);
   }
 
   function save() {
@@ -313,16 +1977,66 @@ export function ProjectApiStudio({
     );
   }, []);
 
-  const curlPreview = selected
-    ? `curl --request ${selected.method} \\\n  --url ${project.baseUrl}${selected.path} \\\n  --header 'Authorization: Bearer <token>' \\\n  --header 'Content-Type: application/json' \\\n  --data '${selected.requestBody}'`
+  const requestUrl = selected
+    ? buildRequestUrl(projBaseUrl, selected.path, selected.queryParams)
     : "";
+
+  const codeExample = selected
+    ? generateCode(
+        codeLang,
+        selected.method,
+        requestUrl,
+        selected.headers,
+        selected.requestBodyRaw,
+      )
+    : "";
+
+  const previewResponse =
+    selected?.responses.find((r) => r.id === previewResponseId) ??
+    selected?.responses[0];
 
   return (
     <div className="flex h-screen flex-col bg-[#0f0f10] text-white antialiased overflow-hidden">
+      {/* ── Overlay panels ───────────────────────────────────────────────────── */}
+      <AnimatePresence>
+        {panelView === "history" && (
+          <HistoryPanel key="history" onClose={() => setPanelView(null)} />
+        )}
+        {panelView === "settings" && (
+          <SettingsPanel
+            key="settings"
+            name={projName}
+            baseUrl={projBaseUrl}
+            environment={projEnvironment}
+            description={projDescription}
+            onNameChange={setProjName}
+            onBaseUrlChange={setProjBaseUrl}
+            onEnvironmentChange={setProjEnvironment}
+            onDescriptionChange={setProjDescription}
+            onClose={() => setPanelView(null)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* ── Delete confirmation ───────────────────────────────────────────────── */}
+      <AnimatePresence>
+        {deleteConfirmId && (
+          <ConfirmModal
+            key="delete-confirm"
+            title="Apagar endpoint?"
+            description={`"${routes.find((r) => r.id === deleteConfirmId)?.name}" sera removido permanentemente desta versao.`}
+            confirmLabel="Apagar"
+            dangerConfirm
+            onConfirm={() => deleteRoute(deleteConfirmId)}
+            onCancel={() => setDeleteConfirmId(null)}
+          />
+        )}
+      </AnimatePresence>
+
       {/* ── Top bar ──────────────────────────────────────────────────────────── */}
       <header
         data-entry
-        className="flex shrink-0 items-center justify-between border-b border-white/[0.06] px-5 py-3 opacity-0"
+        className="flex shrink-0 items-center justify-between border-b border-white/6 px-5 py-3 opacity-0"
       >
         <div className="flex items-center gap-3">
           <Link
@@ -331,21 +2045,31 @@ export function ProjectApiStudio({
           >
             <ArrowLeftIcon className="size-3.5" />
           </Link>
-          <span className="text-[14px] font-medium text-white">
-            {project.name}
-          </span>
+          <span className="text-[14px] font-medium text-white">{projName}</span>
         </div>
 
         <div className="flex items-center gap-2">
-          {["History", "Settings", "Preview"].map((label) => (
+          {(["History", "Settings"] as const).map((label) => (
             <button
               key={label}
               type="button"
-              className="px-3 py-1.5 text-[12px] text-white/35 hover:text-white/70 transition-colors"
+              onClick={() => setPanelView(label.toLowerCase() as PanelView)}
+              className={[
+                "px-3 py-1.5 text-[12px] transition-colors",
+                panelView === label.toLowerCase()
+                  ? "text-white/80"
+                  : "text-white/35 hover:text-white/70",
+              ].join(" ")}
             >
               {label}
             </button>
           ))}
+          <Link
+            href={`/organizations/${organization.id}/projects/${project.id}/preview`}
+            className="px-3 py-1.5 text-[12px] text-white/35 hover:text-white/70 transition-colors"
+          >
+            Preview
+          </Link>
           <button
             type="button"
             onClick={save}
@@ -372,11 +2096,11 @@ export function ProjectApiStudio({
         {/* ── Left sidebar ─────────────────────────────────────────────────── */}
         <aside
           data-entry
-          className="flex w-56 shrink-0 flex-col border-r border-white/[0.06] opacity-0"
+          className="flex w-56 shrink-0 flex-col border-r border-white/6 opacity-0"
         >
-          {/* Tabs */}
-          <div className="flex border-b border-white/[0.06]">
-            {(["sections", "endpoints"] as const).map((t) => (
+          {/* Tabs + Add */}
+          <div className="flex border-b border-white/6">
+            {(["sections"] as const).map((t) => (
               <button
                 key={t}
                 type="button"
@@ -397,16 +2121,103 @@ export function ProjectApiStudio({
                 )}
               </button>
             ))}
+
             <button
               type="button"
+              onClick={addRoute}
               className="px-3 text-white/20 hover:text-white/50 transition-colors"
             >
               <PlusIcon className="size-3.5" />
             </button>
           </div>
 
+          {/* Version switcher */}
+          <div
+            className="relative px-3 py-2 border-b border-white/5"
+            ref={versionMenuRef}
+          >
+            <button
+              type="button"
+              onClick={() => setShowVersionMenu((v) => !v)}
+              className="flex w-full items-center justify-between text-[11px] text-white/40 hover:text-white/70 transition-colors"
+            >
+              <span className="font-mono font-medium">
+                {activeVersion?.name ?? "v1"}
+              </span>
+              <ChevronDownIcon
+                className={`size-3 transition-transform ${showVersionMenu ? "rotate-180" : ""}`}
+              />
+            </button>
+
+            <AnimatePresence>
+              {showVersionMenu && (
+                <motion.div
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.12 }}
+                  className="absolute left-0 right-0 top-full z-20 mx-3 mt-1 rounded-lg border border-white/8 bg-[#141415] shadow-xl overflow-hidden"
+                >
+                  {versions.map((v) => (
+                    <button
+                      key={v.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveVersionId(v.id);
+                        setShowVersionMenu(false);
+                      }}
+                      className={[
+                        "flex w-full items-center gap-2 px-3 py-2.5 text-left transition-colors hover:bg-white/4",
+                        v.id === activeVersionId
+                          ? "text-white"
+                          : "text-white/50",
+                      ].join(" ")}
+                    >
+                      <span className="font-mono text-[12px]">{v.name}</span>
+                      <span className="text-[11px] text-white/25 ml-auto">
+                        {v.routes.length} endpoint
+                        {v.routes.length !== 1 ? "s" : ""}
+                      </span>
+                    </button>
+                  ))}
+
+                  <div className="border-t border-white/6">
+                    {addingVersion ? (
+                      <div className="flex items-center gap-2 px-3 py-2.5">
+                        <input
+                          ref={versionInputRef}
+                          value={newVersionName}
+                          onChange={(e) => setNewVersionName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") addVersion();
+                            if (e.key === "Escape") {
+                              setAddingVersion(false);
+                              setNewVersionName("");
+                            }
+                          }}
+                          onBlur={addVersion}
+                          placeholder="ex: v2, beta..."
+                          className="flex-1 bg-transparent font-mono text-[12px] text-white/60 outline-none placeholder-white/20"
+                        />
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setAddingVersion(true)}
+                        className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-[12px] text-white/30 hover:text-white/60 transition-colors hover:bg-white/4"
+                      >
+                        <PlusIcon className="size-3" />
+                        Nova versao
+                      </button>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
           {/* Search */}
-          <div className="relative px-3 py-2.5 border-b border-white/[0.05]">
+          <div className="relative px-3 py-2.5 border-b border-white/5">
             <SearchIcon className="absolute left-5 top-1/2 -translate-y-1/2 size-3 text-white/20" />
             <input
               value={query}
@@ -416,33 +2227,15 @@ export function ProjectApiStudio({
             />
           </div>
 
-          {/* Route groups */}
-          <div className="flex-1 overflow-y-auto py-2 px-2">
-            <p className="mb-1 px-3 font-mono text-[10px] uppercase tracking-[0.18em] text-white/20">
-              {organization.name}
-            </p>
-            <div className="space-y-0.5">
-              {filtered.map((route) => (
-                <RouteItem
-                  key={route.id}
-                  route={route}
-                  active={route.id === selected?.id}
-                  onClick={() => setSelectedId(route.id)}
-                />
-              ))}
-            </div>
-
-            <div className="mt-4 border-t border-white/[0.05] pt-3">
-              <button
-                type="button"
-                onClick={addRoute}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-[12px] text-white/25 hover:text-white/50 transition-colors"
-              >
-                <PlusIcon className="size-3" />
-                Add endpoint
-              </button>
-            </div>
-          </div>
+          <SectionsSidebar
+            sections={sections}
+            routes={routes}
+            selectedId={selected?.id ?? ""}
+            onRouteSelect={setSelectedId}
+            onSectionAdd={addSection}
+            onSectionRename={renameSection}
+            onSectionDelete={deleteSection}
+          />
         </aside>
 
         {/* ── Center editor ────────────────────────────────────────────────── */}
@@ -457,221 +2250,165 @@ export function ProjectApiStudio({
                 transition={{ duration: 0.15 }}
                 className="px-10 py-8 max-w-2xl"
               >
-                {/* Route title — inline edit */}
+                {/* Route title + delete */}
                 <div className="mb-6">
-                  <h1 className="text-2xl font-normal text-white leading-snug">
-                    <Editable
-                      value={selected.name}
-                      onChange={(v) => update("name", v)}
-                      placeholder="Route name"
-                      className="text-2xl font-normal"
-                    />
-                  </h1>
-                  <div className="mt-1 flex items-center gap-2">
-                    <select
-                      value={selected.method}
-                      onChange={(e) =>
-                        update(
-                          "method",
-                          e.target.value as ProjectRoute["method"],
-                        )
-                      }
-                      className={`bg-transparent border-none outline-none font-mono text-[12px] font-semibold cursor-pointer ${METHOD_COLOR[selected.method].text}`}
+                  <div className="flex items-start justify-between gap-4">
+                    <h1 className="text-2xl font-normal text-white leading-snug flex-1 min-w-0">
+                      <Editable
+                        value={selected.name}
+                        onChange={(v) =>
+                          updateRoute((r) => ({ ...r, name: v }))
+                        }
+                        placeholder="Route name"
+                        className="text-2xl font-normal"
+                      />
+                    </h1>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteConfirmId(selected.id)}
+                      title="Apagar endpoint"
+                      className="mt-1 shrink-0 text-white/15 hover:text-rose-400 transition-colors"
                     >
-                      {METHODS.map((m) => (
-                        <option key={m} value={m} className="bg-[#0f0f10]">
-                          {m}
-                        </option>
-                      ))}
-                    </select>
+                      <Trash2Icon className="size-4" />
+                    </button>
+                  </div>
+
+                  <div className="mt-2 flex items-center gap-3">
+                    <MethodSelector
+                      value={selected.method}
+                      onChange={(m) =>
+                        updateRoute((r) => ({ ...r, method: m }))
+                      }
+                    />
+                  </div>
+
+                  <div className="mt-2">
                     <Editable
                       value={selected.path}
-                      onChange={(v) => update("path", v)}
+                      onChange={(v) =>
+                        updateRoute((r) => ({
+                          ...r,
+                          path: v,
+                          pathParams: syncPathParams(v, r.pathParams),
+                        }))
+                      }
                       placeholder="/v1/resource/{id}"
                       className="text-[13px] text-white/40 font-mono"
                       mono
                     />
                   </div>
+
                   <p className="mt-2">
                     <Editable
                       value={selected.summary}
-                      onChange={(v) => update("summary", v)}
+                      onChange={(v) =>
+                        updateRoute((r) => ({ ...r, summary: v }))
+                      }
                       placeholder="Add a description..."
                       className="text-[13px] text-white/30"
                     />
                   </p>
-                </div>
 
-                {/* ── Request ──────────────────────────────────────────────── */}
-                <section className="mb-8">
-                  <h2 className="mb-1 text-lg font-normal text-white">
-                    Request
-                  </h2>
-                  <div className="mb-4 flex items-center gap-4">
-                    <div>
-                      <span className="text-[12px] text-white/30 mr-2">
-                        Auth
-                      </span>
+                  {/* Section assignment */}
+                  {sections.length > 0 && (
+                    <div className="mt-3 flex items-center gap-2">
+                      <span className="text-[11px] text-white/25">Seção</span>
                       <select
-                        value={selected.auth}
+                        value={selected.sectionId ?? ""}
                         onChange={(e) =>
-                          update("auth", e.target.value as ProjectRoute["auth"])
+                          updateRoute((r) => ({
+                            ...r,
+                            sectionId: e.target.value || undefined,
+                          }))
                         }
-                        className="bg-transparent border-none outline-none text-[12px] text-white/50 cursor-pointer"
+                        className="bg-transparent text-[11px] text-white/40 outline-none cursor-pointer hover:text-white/60 transition-colors"
                       >
-                        <option value="private" className="bg-[#0f0f10]">
-                          Private
+                        <option value="" className="bg-[#0f0f10]">
+                          Sem seção
                         </option>
-                        <option value="public" className="bg-[#0f0f10]">
-                          Public
-                        </option>
+                        {sections.map((s) => (
+                          <option
+                            key={s.id}
+                            value={s.id}
+                            className="bg-[#0f0f10]"
+                          >
+                            {s.name}
+                          </option>
+                        ))}
                       </select>
                     </div>
-                  </div>
+                  )}
+                </div>
 
-                  <h3 className="mb-1 text-[14px] font-normal text-white/80">
-                    Body
-                  </h3>
-                  <p className="mb-3">
-                    <span className="text-[13px] text-white/20">
-                      Add a description...
-                    </span>
-                  </p>
+                {/* ── Headers ─────────────────────────────────────────── */}
+                <SectionBlock title="Headers">
+                  <HeadersEditor
+                    headers={selected.headers}
+                    onChange={(h) => updateRoute((r) => ({ ...r, headers: h }))}
+                  />
+                </SectionBlock>
 
-                  <div className="rounded-xl border border-white/[0.07] overflow-hidden">
-                    <ViewTabs id="req" active={reqTab} onChange={setReqTab} />
-                    <div className="p-4">
-                      {reqTab === "code" ? (
-                        <textarea
-                          value={selected.requestBody}
-                          onChange={(e) =>
-                            update("requestBody", e.target.value)
-                          }
-                          rows={8}
-                          className="w-full bg-transparent font-mono text-[12px] text-white/60 outline-none resize-none leading-relaxed placeholder-white/15"
-                          placeholder={"{\n  \n}"}
-                        />
-                      ) : (
-                        <div>
-                          <FieldRow
-                            name="source"
-                            type="object"
-                            description="A token, like the ones returned by your auth provider. Will be automatically validated."
-                            expandable
-                          />
-                          <FieldRow
-                            name="source.object"
-                            description="The type of payment source. Should be card."
-                          />
-                          <FieldRow
-                            name="source.number"
-                            description="Required when adding a card to an account. The card (which must be a debit card) can be used as a transfer destination."
-                            required
-                          />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </section>
+                {/* ── Path Parameters ─────────────────────────────────── */}
+                {selected.pathParams.length > 0 && (
+                  <SectionBlock title="Path Parameters">
+                    <ParamsEditor
+                      params={selected.pathParams}
+                      onChange={(p) =>
+                        updateRoute((r) => ({ ...r, pathParams: p }))
+                      }
+                      addLabel="Add path parameter"
+                    />
+                  </SectionBlock>
+                )}
 
-                {/* ── Response ─────────────────────────────────────────────── */}
-                <section>
-                  <h2 className="mb-1 text-lg font-normal text-white">
-                    Response
-                  </h2>
-                  <p className="mb-4">
-                    <span className="text-[13px] text-white/20">
-                      Add a description...
-                    </span>
-                  </p>
+                {/* ── Query Parameters ────────────────────────────────── */}
+                <SectionBlock title="Query Parameters">
+                  <ParamsEditor
+                    params={selected.queryParams}
+                    onChange={(p) =>
+                      updateRoute((r) => ({ ...r, queryParams: p }))
+                    }
+                    addLabel="Add query parameter"
+                  />
+                </SectionBlock>
 
-                  {/* Status tabs */}
-                  <div className="flex items-center border-b border-white/[0.06] mb-0">
-                    {["200", "400", "Default"].map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => setResStatus(s)}
-                        className={[
-                          "relative px-4 py-2.5 font-mono text-[12px] transition-colors",
-                          resStatus === s
-                            ? s === "200"
-                              ? "text-emerald-400"
-                              : s === "400"
-                                ? "text-rose-400"
-                                : "text-white/70"
-                            : "text-white/25 hover:text-white/50",
-                        ].join(" ")}
-                      >
-                        {s}
-                        {resStatus === s && (
-                          <motion.div
-                            layoutId="res-status"
-                            className={`absolute bottom-0 left-0 right-0 h-[1.5px] ${
-                              s === "200"
-                                ? "bg-emerald-400"
-                                : s === "400"
-                                  ? "bg-rose-400"
-                                  : "bg-white/50"
-                            }`}
-                          />
-                        )}
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={addRoute}
-                      className="ml-auto px-3 text-white/20 hover:text-white/50 transition-colors"
-                    >
-                      <PlusIcon className="size-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => deleteRoute(selected.id)}
-                      className="px-3 text-white/20 hover:text-rose-400 transition-colors"
-                    >
-                      <Trash2Icon className="size-3.5" />
-                    </button>
-                  </div>
+                {/* ── Request Body ────────────────────────────────────── */}
+                <SectionBlock title="Request Body">
+                  <BodySection
+                    fields={selected.requestBody}
+                    raw={selected.requestBodyRaw}
+                    description={selected.requestBodyDescription}
+                    onFieldsChange={(f) =>
+                      updateRoute((r) => ({ ...r, requestBody: f }))
+                    }
+                    onRawChange={(s) =>
+                      updateRoute((r) => ({
+                        ...r,
+                        requestBodyRaw: s,
+                      }))
+                    }
+                    onDescriptionChange={(s) =>
+                      updateRoute((r) => ({
+                        ...r,
+                        requestBodyDescription: s,
+                      }))
+                    }
+                    tabId="req"
+                  />
+                </SectionBlock>
 
-                  <div className="rounded-xl border border-white/[0.07] overflow-hidden mt-0 rounded-tl-none rounded-tr-none border-t-0">
-                    <ViewTabs id="res" active={resTab} onChange={setResTab} />
-                    <div className="p-4">
-                      {resTab === "code" ? (
-                        <textarea
-                          value={selected.responseBody}
-                          onChange={(e) =>
-                            update("responseBody", e.target.value)
-                          }
-                          rows={8}
-                          className="w-full bg-transparent font-mono text-[12px] text-white/60 outline-none resize-none leading-relaxed"
-                        />
-                      ) : (
-                        <div>
-                          <FieldRow
-                            name="source"
-                            description="A token, like the ones returned by your auth provider. Will be automatically validated."
-                            required
-                          />
-                          <FieldRow
-                            name="source.object"
-                            description="The type of payment source. Should be card."
-                          />
-                          <div className="border-t border-white/[0.05]">
-                            <div className="px-4 py-2.5 grid grid-cols-2 gap-3">
-                              <span className="text-[13px] text-white/20">
-                                Key
-                              </span>
-                              <span className="text-[13px] text-white/20">
-                                Description
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </section>
+                {/* ── Response ────────────────────────────────────────── */}
+                <SectionBlock title="Response">
+                  <ResponseSection
+                    responses={selected.responses}
+                    onChange={(r) =>
+                      updateRoute((route) => ({
+                        ...route,
+                        responses: r,
+                      }))
+                    }
+                  />
+                </SectionBlock>
               </motion.div>
             ) : (
               <div className="flex h-full items-center justify-center text-white/20 text-sm">
@@ -681,101 +2418,146 @@ export function ProjectApiStudio({
           </AnimatePresence>
         </main>
 
-        {/* ── Right panel: cURL + response preview ─────────────────────────── */}
+        {/* ── Resize handle ────────────────────────────────────────────────── */}
+        {selected && (
+          <div
+            className="w-1 shrink-0 cursor-col-resize group hidden xl:flex items-center justify-center hover:bg-white/5 transition-colors"
+            onMouseDown={handleResizeStart}
+          >
+            <GripVerticalIcon className="size-3 text-white/10 group-hover:text-white/30 transition-colors" />
+          </div>
+        )}
+
+        {/* ── Right panel ──────────────────────────────────────────────────── */}
         {selected && (
           <aside
             data-entry
-            className="hidden w-80 shrink-0 flex-col border-l border-white/[0.06] opacity-0 xl:flex xl:w-[340px]"
+            style={{ width: rightWidth }}
+            className="hidden shrink-0 flex-col border-l border-white/6 opacity-0 xl:flex"
           >
-            <div className="flex-1 overflow-y-auto px-4 py-5 space-y-5">
-              {/* cURL */}
-              <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`font-mono text-[11px] font-semibold ${METHOD_COLOR[selected.method].text}`}
-                    >
-                      {selected.method}
-                    </span>
-                    <span className="font-mono text-[11px] text-white/35 truncate max-w-[180px]">
-                      {selected.path}
-                    </span>
-                  </div>
-                  <span className="font-mono text-[11px] text-white/25">
-                    cURL
+            <div className="flex-1 overflow-y-auto py-5 space-y-5">
+              {/* Request example */}
+              <div className="px-4">
+                <div className="mb-2 flex items-center gap-2">
+                  <span
+                    className={`font-mono text-[11px] font-semibold ${METHOD_COLOR[selected.method].text}`}
+                  >
+                    {selected.method}
+                  </span>
+                  <span className="font-mono text-[11px] text-white/35 truncate">
+                    {selected.path}
+                    {selected.queryParams.some((p) => p.key) && (
+                      <span className="text-white/20">?...</span>
+                    )}
                   </span>
                 </div>
-                <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-4">
-                  <CodeBlock code={curlPreview} maxLines={13} />
-                </div>
-              </div>
 
-              {/* Response example */}
-              <div>
-                <p className="mb-2 text-[13px] text-white/50">
-                  Response example
-                </p>
-                <div className="flex items-center gap-0 border-b border-white/[0.06] mb-0">
-                  {["200", "400"].map((s) => (
+                {/* Language tabs */}
+                <div className="flex border-b border-white/6 mb-0">
+                  {LANGUAGES.map((l) => (
                     <button
-                      key={s}
+                      key={l.id}
                       type="button"
-                      onClick={() => setResStatus(s)}
+                      onClick={() => setCodeLang(l.id)}
                       className={[
-                        "relative px-4 py-2 font-mono text-[12px] transition-colors",
-                        resStatus === s
-                          ? s === "200"
-                            ? "text-emerald-400"
-                            : "text-rose-400"
+                        "relative px-3 py-2 text-[11px] transition-colors",
+                        codeLang === l.id
+                          ? "text-white"
                           : "text-white/25 hover:text-white/50",
                       ].join(" ")}
                     >
-                      {s}
-                      {resStatus === s && (
+                      {l.label}
+                      {codeLang === l.id && (
                         <motion.div
-                          layoutId="preview-status"
-                          className={`absolute bottom-0 left-0 right-0 h-px ${s === "200" ? "bg-emerald-400" : "bg-rose-400"}`}
+                          layoutId="lang-tab"
+                          className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-white/70"
                         />
                       )}
                     </button>
                   ))}
                 </div>
-                <div className="rounded-lg rounded-tl-none border border-white/[0.06] border-t-0 bg-white/[0.02] p-4">
-                  <CodeBlock code={selected.responseBody} maxLines={8} />
+                <div className="rounded-lg rounded-tl-none border border-white/6 border-t-0 bg-white/2 p-4">
+                  <CodeBlock code={codeExample} maxLines={15} />
                 </div>
               </div>
 
+              {/* Response example */}
+              {selected.responses.length > 0 && (
+                <div className="px-4">
+                  <p className="mb-2 text-[13px] text-white/50">
+                    Response example
+                  </p>
+
+                  <div className="flex border-b border-white/6">
+                    {selected.responses.map((r) => (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => setPreviewResponseId(r.id)}
+                        className={[
+                          "relative px-3 py-2 font-mono text-[11px] transition-colors",
+                          previewResponseId === r.id
+                            ? statusColor(r.statusCode)
+                            : "text-white/25 hover:text-white/50",
+                        ].join(" ")}
+                      >
+                        {r.statusCode}
+                        {getStatusText(r.statusCode) && (
+                          <span className="ml-1 font-sans text-[10px] text-white/25">
+                            {getStatusText(r.statusCode)}
+                          </span>
+                        )}
+                        {previewResponseId === r.id && (
+                          <motion.div
+                            layoutId="preview-res-tab"
+                            className={`absolute bottom-0 left-0 right-0 h-[1.5px] ${statusBg(r.statusCode)}`}
+                          />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="rounded-lg rounded-tl-none border border-white/6 border-t-0 bg-white/2 p-4">
+                    <CodeBlock
+                      code={previewResponse?.bodyRaw ?? ""}
+                      maxLines={10}
+                    />
+                  </div>
+                </div>
+              )}
+
               {/* Route meta */}
-              <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-4 space-y-3">
+              <div className="mx-4 rounded-lg border border-white/6 bg-white/2 p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/25">
-                    Auth
+                    Headers
                   </span>
-                  <span
-                    className={`font-mono text-[11px] ${selected.auth === "private" ? "text-amber-400" : "text-emerald-400"}`}
-                  >
-                    {selected.auth}
+                  <span className="font-mono text-[11px] text-white/30">
+                    {selected.headers.filter((h) => h.enabled).length} active
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/25">
-                    Status
+                    Responses
                   </span>
-                  <input
-                    type="number"
-                    value={selected.responseStatus}
-                    onChange={(e) =>
-                      update("responseStatus", Number(e.target.value))
-                    }
-                    className="bg-transparent font-mono text-[11px] text-white/50 outline-none text-right w-16"
-                  />
+                  <span className="font-mono text-[11px] text-white/30">
+                    {selected.responses.map((r) => r.statusCode).join(", ")}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/25">
                     Env
                   </span>
                   <span className="font-mono text-[11px] text-white/30">
-                    {project.environment}
+                    {projEnvironment}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/25">
+                    Versao
+                  </span>
+                  <span className="font-mono text-[11px] text-white/30">
+                    {activeVersion?.name}
                   </span>
                 </div>
               </div>
