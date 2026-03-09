@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.css";
-import { TooltipProvider } from "@/components/ui/tooltip";
 
 export const metadata: Metadata = {
   title: "GeekApps Docs",
@@ -45,9 +44,7 @@ export default function RootLayout({
           {themeScript}
         </Script>
       </head>
-      <body className="antialiased">
-        <TooltipProvider>{children}</TooltipProvider>
-      </body>
+      <body className="antialiased">{children}</body>
     </html>
   );
 }

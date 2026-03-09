@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
-import { ApiDocsPreview } from "@/components/api-docs-preview";
 import { getOrganization, getProject } from "@/lib/mock-data";
+import { ProjectDocPreview } from "@/components/project-doc-preview";
 
 export default async function ProjectPreviewPage({
   params,
@@ -15,5 +15,12 @@ export default async function ProjectPreviewPage({
     notFound();
   }
 
-  return <ApiDocsPreview organization={organization} project={project} />;
+  return (
+    <ProjectDocPreview
+      organization={organization}
+      project={project}
+      orgId={organizationId}
+      projectId={projectId}
+    />
+  );
 }

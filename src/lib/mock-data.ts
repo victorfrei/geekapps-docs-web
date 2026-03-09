@@ -57,11 +57,17 @@ export type RouteSection = {
   name: string;
 };
 
-export type OutputBlock = {
-  id?: string;
+export type TiptapNode = {
   type: string;
-  // biome-ignore lint/suspicious/noExplicitAny: editor.js block data is dynamic
-  data: any;
+  attrs?: Record<string, unknown>;
+  content?: TiptapNode[];
+  marks?: Array<{ type: string; attrs?: Record<string, unknown> }>;
+  text?: string;
+};
+
+export type TiptapDoc = {
+  type: "doc";
+  content: TiptapNode[];
 };
 
 export type ProjectRoute = {
@@ -78,7 +84,7 @@ export type ProjectRoute = {
   requestBody: Field[];
   requestBodyRaw: string;
   responses: ResponseDefinition[];
-  docBlocks?: OutputBlock[];
+  docContent?: TiptapDoc;
 };
 
 export type DocPage = {
@@ -211,19 +217,64 @@ export const organizations: Organization[] = [
                 name: "Introducao",
                 sections: [],
                 routes: [
-                  buildRoute({
-                    id: "route-intro",
-                    name: "Visao geral",
-                    method: "GET",
-                    path: "/v1",
-                    summary: "Retorna a versao atual da API e status dos servicos.",
-                    auth: "public",
-                    requestBody: "{}",
-                    pathParams: "{}",
-                    responseStatus: 200,
-                    responseBody:
-                      '{\n  "version": "1.0.0",\n  "status": "healthy",\n  "services": {\n    "database": "ok",\n    "cache": "ok",\n    "queue": "ok"\n  },\n  "uptime": 99.98\n}',
-                  }),
+                  {
+                    ...buildRoute({
+                      id: "route-intro",
+                      name: "Visao geral",
+                      method: "GET",
+                      path: "/v1",
+                      summary: "Retorna a versao atual da API e status dos servicos.",
+                      auth: "public",
+                      requestBody: "{}",
+                      pathParams: "{}",
+                      responseStatus: 200,
+                      responseBody:
+                        '{\n  "version": "1.0.0",\n  "status": "healthy",\n  "services": {\n    "database": "ok",\n    "cache": "ok",\n    "queue": "ok"\n  },\n  "uptime": 99.98\n}',
+                    }),
+                    docContent: {
+                      type: "doc",
+                      content: [
+                        {
+                          type: "heading",
+                          attrs: { level: 1 },
+                          content: [{ type: "text", text: "Visao geral" }],
+                        },
+                        {
+                          type: "paragraph",
+                          content: [
+                            {
+                              type: "text",
+                              text: "Endpoint de status da API. Retorna a versao atual e a saude dos servicos internos (banco de dados, cache e fila de mensagens).",
+                            },
+                          ],
+                        },
+                        {
+                          type: "endpointBlock",
+                          attrs: {
+                            routeId: "route-intro",
+                            method: "GET",
+                            path: "/v1",
+                            summary: "Retorna a versao atual da API e status dos servicos.",
+                          },
+                        },
+                        {
+                          type: "heading",
+                          attrs: { level: 2 },
+                          content: [{ type: "text", text: "Resposta" }],
+                        },
+                        {
+                          type: "responseBlock",
+                          attrs: {
+                            routeId: "route-intro",
+                            statusCode: 200,
+                            description: "Sucesso",
+                            bodyRaw:
+                              '{\n  "version": "1.0.0",\n  "status": "healthy",\n  "services": {\n    "database": "ok",\n    "cache": "ok",\n    "queue": "ok"\n  },\n  "uptime": 99.98\n}',
+                          },
+                        },
+                      ],
+                    },
+                  },
                 ],
               },
               {

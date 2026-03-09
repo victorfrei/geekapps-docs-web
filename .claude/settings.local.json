@@ -14,7 +14,14 @@
       "Bash(bun run lint)",
       "Bash(bun add @editorjs/header @editorjs/list @editorjs/code @editorjs/quote @editorjs/delimiter @editorjs/inline-code @editorjs/marker)",
       "Bash(bun add -d @types/editorjs__marker)",
-      "Bash(bun add @editorjs/table @editorjs/warning @editorjs/checklist @editorjs/link-autocomplete)"
+      "Bash(bun add @editorjs/table @editorjs/warning @editorjs/checklist @editorjs/link-autocomplete)",
+      "Bash(ls -la src/app/organizations/*/projects/*/)",
+      "Bash(ls /c/Users/vicfr/Desktop/geekapps/geekapps-docs-web/src/app/organizations/[organizationId]/projects/[projectId]/)",
+      "Bash(bun add @tiptap/react @tiptap/pm @tiptap/starter-kit @tiptap/extension-placeholder @tiptap/extension-typography @tiptap/extension-code-block-lowlight lowlight @tiptap/extension-table @tiptap/extension-table-row @tiptap/extension-table-cell @tiptap/extension-table-header @tiptap/extension-task-list @tiptap/extension-task-item @tiptap/extension-character-count @tiptap/suggestion)",
+      "Bash(bunx tsc --noEmit)",
+      "Bash(bun add @tiptap/extension-bubble-menu @tiptap/extension-floating-menu)",
+      "Bash(node -e \"const b = require\\(''@tiptap/extension-bubble-menu''\\); console.log\\(Object.keys\\(b\\)\\)\")",
+      "Bash(node -e \"const b = require\\(''@tiptap/extension-floating-menu''\\); console.log\\(Object.keys\\(b\\)\\)\")"
     ]
   }
 }

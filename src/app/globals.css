@@ -134,3 +134,226 @@
     font-family: "IBM Plex Mono", "Cascadia Code", "SFMono-Regular", monospace;
   }
 }
+
+/* ── Tiptap editor prose ───────────────────────────────────────────────────── */
+.tiptap-prose {
+  color: rgba(255, 255, 255, 0.80);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.tiptap-prose > * + * {
+  margin-top: 0.75em;
+}
+
+.tiptap-prose h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.92);
+  margin-top: 1.5em;
+  margin-bottom: 0.25em;
+}
+
+.tiptap-prose h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  margin-top: 1.25em;
+  margin-bottom: 0.25em;
+}
+
+.tiptap-prose h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.80);
+  margin-top: 1em;
+  margin-bottom: 0.2em;
+}
+
+.tiptap-prose h4 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.70);
+}
+
+.tiptap-prose p {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.tiptap-prose p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: rgba(255, 255, 255, 0.20);
+  pointer-events: none;
+  float: left;
+  height: 0;
+}
+
+.tiptap-prose strong {
+  color: rgba(255, 255, 255, 0.88);
+  font-weight: 600;
+}
+
+.tiptap-prose em {
+  color: rgba(255, 255, 255, 0.70);
+}
+
+.tiptap-prose code {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 0.85em;
+  color: rgba(255, 255, 255, 0.75);
+  font-family: "IBM Plex Mono", "Cascadia Code", "SFMono-Regular", monospace;
+}
+
+.tiptap-prose pre {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  padding: 16px 20px;
+  overflow-x: auto;
+}
+
+.tiptap-prose pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.70);
+}
+
+.tiptap-prose ul,
+.tiptap-prose ol {
+  padding-left: 1.4em;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.tiptap-prose li {
+  margin: 0.2em 0;
+}
+
+.tiptap-prose blockquote {
+  border-left: 3px solid rgba(255, 255, 255, 0.12);
+  padding-left: 1em;
+  color: rgba(255, 255, 255, 0.45);
+  font-style: italic;
+  margin: 1em 0;
+}
+
+.tiptap-prose hr {
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  margin: 2em 0;
+}
+
+.tiptap-prose a {
+  color: rgba(99, 179, 237, 0.85);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ── Tiptap table (generic) ─────────────────────────────────────────────────── */
+.tiptap-prose table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.tiptap-prose td,
+.tiptap-prose th {
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 8px 14px;
+  min-width: 80px;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.tiptap-prose th {
+  background: rgba(255, 255, 255, 0.025);
+  font-weight: 500;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.tiptap-prose .selectedCell::after {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* ── Tiptap task list ────────────────────────────────────────────────────────── */
+.tiptap-prose ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+
+.tiptap-prose ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.tiptap-prose ul[data-type="taskList"] li input[type="checkbox"] {
+  margin-top: 3px;
+  accent-color: rgba(99, 179, 237, 0.85);
+  cursor: pointer;
+}
+
+/* ── Slash command popup ─────────────────────────────────────────────────────── */
+.slash-popup {
+  background: #111113;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+  padding: 4px;
+  min-width: 220px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.slash-popup-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 6px;
+  text-align: left;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.slash-popup-item:hover,
+.slash-popup-item.active {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.slash-popup-icon {
+  font-size: 14px;
+  width: 24px;
+  text-align: center;
+  shrink: 0;
+  color: rgba(255, 255, 255, 0.50);
+}
+
+.slash-popup-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.slash-popup-title {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.75);
+  font-weight: 500;
+}
+
+.slash-popup-desc {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.30);
+}

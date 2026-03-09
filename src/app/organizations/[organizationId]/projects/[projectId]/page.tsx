@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
-import { ProjectApiStudio } from "@/components/project-api-studio";
 import { getOrganization, getProject } from "@/lib/mock-data";
+import { ProjectDocEditor } from "@/components/project-doc-editor";
 
 export default async function ProjectManagementPage({
   params,
@@ -15,5 +15,12 @@ export default async function ProjectManagementPage({
     notFound();
   }
 
-  return <ProjectApiStudio organization={organization} project={project} />;
+  return (
+    <ProjectDocEditor
+      organization={organization}
+      initialProject={project}
+      orgId={organizationId}
+      projectId={projectId}
+    />
+  );
 }
