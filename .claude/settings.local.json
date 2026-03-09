@@ -10,7 +10,11 @@
       "WebFetch(domain:blog.arunshaw.in)",
       "WebFetch(domain:gist.github.com)",
       "WebFetch(domain:medium.com)",
-      "Bash(bun add @editorjs/editorjs)"
+      "Bash(bun add @editorjs/editorjs)",
+      "Bash(bun run lint)",
+      "Bash(bun add @editorjs/header @editorjs/list @editorjs/code @editorjs/quote @editorjs/delimiter @editorjs/inline-code @editorjs/marker)",
+      "Bash(bun add -d @types/editorjs__marker)",
+      "Bash(bun add @editorjs/table @editorjs/warning @editorjs/checklist @editorjs/link-autocomplete)"
     ]
   }
 }

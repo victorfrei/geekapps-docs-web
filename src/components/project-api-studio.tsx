@@ -43,6 +43,7 @@ import {
   fieldsToJson,
   mergeFieldsMeta,
 } from "@/lib/field-utils";
+import { saveProject, loadProject } from "@/lib/project-store";
 
 // ─── Constants ─────────────────────────────────────────────────────────────────
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
@@ -145,6 +146,14 @@ const RouteNotionEditor = dynamic(
   () =>
     import("@/components/route-notion-editor").then(
       (mod) => mod.RouteNotionEditor,
+    ),
+  { ssr: false },
+);
+
+const ProjectSettingsEditor = dynamic(
+  () =>
+    import("@/components/project-settings-editor").then(
+      (mod) => mod.ProjectSettingsEditor,
     ),
   { ssr: false },
 );
@@ -654,102 +663,6 @@ function SettingsPanel({
   );
 }
 
-function ProjectSettingsView({
-  name,
-  baseUrl,
-  environment,
-  description,
-  onNameChange,
-  onBaseUrlChange,
-  onEnvironmentChange,
-  onDescriptionChange,
-}: {
-  name: string;
-  baseUrl: string;
-  environment: string;
-  description: string;
-  onNameChange: (value: string) => void;
-  onBaseUrlChange: (value: string) => void;
-  onEnvironmentChange: (value: string) => void;
-  onDescriptionChange: (value: string) => void;
-}) {
-  return (
-    <div className="mx-auto max-w-2xl px-10 py-12">
-      <div className="mb-10">
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/20">
-          Project Settings
-        </p>
-        <h1 className="mt-3 text-3xl font-medium text-white">
-          Configuracao base do projeto
-        </h1>
-        <p className="mt-2 text-[14px] leading-relaxed text-white/35">
-          Defina os metadados principais usados no editor e no preview publico.
-        </p>
-      </div>
-
-      <div className="space-y-8">
-        <div>
-          <label className="mb-2 block text-[11px] uppercase tracking-[0.18em] text-white/25">
-            Nome
-          </label>
-          <input
-            value={name}
-            onChange={(e) => onNameChange(e.target.value)}
-            className="w-full rounded-2xl border border-white/8 bg-white/4 px-4 py-3 text-[15px] text-white outline-none transition-colors focus:border-white/18"
-          />
-        </div>
-
-        <div>
-          <label className="mb-2 block text-[11px] uppercase tracking-[0.18em] text-white/25">
-            Base URL
-          </label>
-          <input
-            value={baseUrl}
-            onChange={(e) => onBaseUrlChange(e.target.value)}
-            className="w-full rounded-2xl border border-white/8 bg-white/4 px-4 py-3 font-mono text-[14px] text-white outline-none transition-colors focus:border-white/18"
-          />
-        </div>
-
-        <div>
-          <label className="mb-3 block text-[11px] uppercase tracking-[0.18em] text-white/25">
-            Ambiente
-          </label>
-          <div className="flex gap-3">
-            {(["Sandbox", "Production"] as const).map((option) => (
-              <button
-                key={option}
-                type="button"
-                onClick={() => onEnvironmentChange(option)}
-                className={[
-                  "rounded-full border px-4 py-2 text-[12px] font-medium transition-colors",
-                  environment === option
-                    ? option === "Production"
-                      ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-400"
-                      : "border-amber-500/30 bg-amber-500/15 text-amber-400"
-                    : "border-white/8 text-white/40 hover:text-white/70",
-                ].join(" ")}
-              >
-                {option}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <label className="mb-2 block text-[11px] uppercase tracking-[0.18em] text-white/25">
-            Descricao
-          </label>
-          <textarea
-            value={description}
-            onChange={(e) => onDescriptionChange(e.target.value)}
-            rows={5}
-            className="w-full resize-none rounded-2xl border border-white/8 bg-white/4 px-4 py-3 text-[14px] leading-relaxed text-white outline-none transition-colors focus:border-white/18"
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // ─── Inline editable span ──────────────────────────────────────────────────────
 function Editable({
@@ -2131,15 +2044,13 @@ function DocPagesSidebar({
                     onDelete={() => onRouteDelete(route.id)}
                   />
                 ))}
-                {sectionRoutes.length === 0 && (
-                  <button
-                    type="button"
-                    onClick={() => onRouteCreate(section.id)}
-                    className="px-3 py-1.5 text-[11px] text-white/20 transition-colors hover:text-white/55"
-                  >
-                    Nova PÃ¡gina
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => onRouteCreate(section.id)}
+                  className="px-3 py-1.5 text-[11px] text-white/20 transition-colors hover:text-white/55"
+                >
+                  + Nova página
+                </button>
               </div>
             )}
           </div>
@@ -2206,13 +2117,19 @@ export function ProjectApiStudio({
   organization: Organization;
   project: Project;
 }) {
+  // Hydrate from localStorage on first render (client-only)
+  const stored = typeof window !== "undefined"
+    ? loadProject(organization.id, project.id)
+    : null;
+  const initial = stored ?? project;
+
   // Version state
-  const [versions, setVersions] = useState<ProjectVersion[]>(project.versions);
+  const [versions, setVersions] = useState<ProjectVersion[]>(initial.versions);
   const [activeVersionId, setActiveVersionId] = useState(
-    project.versions[0]?.id ?? "",
+    initial.versions[0]?.id ?? "",
   );
   const [activePageId, setActivePageId] = useState(
-    project.versions[0]?.pages[0]?.id ?? "",
+    initial.versions[0]?.pages[0]?.id ?? "",
   );
   const [showVersionMenu, setShowVersionMenu] = useState(false);
   const [addingVersion, setAddingVersion] = useState(false);
@@ -2231,14 +2148,14 @@ export function ProjectApiStudio({
 
   // Selection state
   const [selectedId, setSelectedId] = useState(
-    project.versions[0]?.pages[0]?.routes[0]?.id ?? "",
+    initial.versions[0]?.pages[0]?.routes[0]?.id ?? "",
   );
   const [saved, setSaved] = useState(false);
   const [view, setView] = useState<StudioView>("route");
   const [query, setQuery] = useState("");
   const [codeLang, setCodeLang] = useState<CodeLang>("curl");
   const [previewResponseId, setPreviewResponseId] = useState(
-    project.versions[0]?.pages[0]?.routes[0]?.responses[0]?.id ?? "",
+    initial.versions[0]?.pages[0]?.routes[0]?.responses[0]?.id ?? "",
   );
 
   // Panels
@@ -2251,12 +2168,12 @@ export function ProjectApiStudio({
   const [rightWidth, setRightWidth] = useState(340);
 
   // Settings state
-  const [projName, setProjName] = useState(project.name);
-  const [projBaseUrl, setProjBaseUrl] = useState(project.baseUrl);
-  const [projEnvironment, setProjEnvironment] = useState<string>(
-    project.environment,
-  );
-  const [projDescription, setProjDescription] = useState(project.description);
+  const [projName, setProjName] = useState(initial.name);
+  const [projBaseUrl, setProjBaseUrl] = useState(initial.baseUrl);
+  const [projEnvironment, setProjEnvironment] = useState<
+    "Sandbox" | "Production"
+  >(initial.environment);
+  const [projDescription, setProjDescription] = useState(initial.description);
 
   // Reset selected page when switching versions
   useEffect(() => {
@@ -2466,6 +2383,15 @@ export function ProjectApiStudio({
   }
 
   function save() {
+    const snapshot: Project = {
+      ...project,
+      name: projName,
+      baseUrl: projBaseUrl,
+      environment: projEnvironment,
+      description: projDescription,
+      versions,
+    };
+    saveProject(organization.id, project.id, snapshot);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   }
@@ -2731,16 +2657,37 @@ export function ProjectApiStudio({
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
               >
-                <ProjectSettingsView
-                  name={projName}
-                  baseUrl={projBaseUrl}
-                  environment={projEnvironment}
-                  description={projDescription}
-                  onNameChange={setProjName}
-                  onBaseUrlChange={setProjBaseUrl}
-                  onEnvironmentChange={setProjEnvironment}
-                  onDescriptionChange={setProjDescription}
-                />
+                <div className="mx-auto max-w-2xl px-10 py-12">
+                  <div className="mb-10">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/20">
+                      Project Settings
+                    </p>
+                    <h1 className="mt-3 text-3xl font-medium text-white">
+                      Configuracao base do projeto
+                    </h1>
+                    <p className="mt-2 text-[14px] leading-relaxed text-white/35">
+                      Defina os metadados principais usados no editor e no
+                      preview publico.
+                    </p>
+                  </div>
+                  <ProjectSettingsEditor
+                    data={{
+                      name: projName,
+                      baseUrl: projBaseUrl,
+                      environment: projEnvironment,
+                      description: projDescription,
+                    }}
+                    onChange={(patch) => {
+                      if (patch.name !== undefined) setProjName(patch.name);
+                      if (patch.baseUrl !== undefined)
+                        setProjBaseUrl(patch.baseUrl);
+                      if (patch.environment !== undefined)
+                        setProjEnvironment(patch.environment);
+                      if (patch.description !== undefined)
+                        setProjDescription(patch.description);
+                    }}
+                  />
+                </div>
               </motion.div>
             ) : selected ? (
               <motion.div
@@ -2762,14 +2709,7 @@ export function ProjectApiStudio({
                           path: selected.path,
                           summary: selected.summary,
                           sectionId: selected.sectionId,
-                          headers: selected.headers,
-                          queryParams: selected.queryParams,
-                          pathParams: selected.pathParams,
-                          requestBody: selected.requestBody,
-                          requestBodyRaw: selected.requestBodyRaw,
-                          requestBodyDescription:
-                            selected.requestBodyDescription,
-                          responses: selected.responses,
+                          docBlocks: selected.docBlocks,
                         }}
                         sections={sections}
                         onChange={(patch: Partial<RouteEditorData>) =>

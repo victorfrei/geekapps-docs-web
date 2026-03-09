@@ -14,6 +14,7 @@ import type {
   Field,
   ResponseDefinition,
 } from "@/lib/mock-data";
+import { loadProject } from "@/lib/project-store";
 
 // ─── Types ──────────────────────────────────────────────────────────────────────
 
@@ -558,13 +559,16 @@ function EndpointSection({
 
 export function ApiDocsPreview({
   organization,
-  project,
+  project: projectProp,
   versionId,
 }: {
   organization: Organization;
   project: Project;
   versionId?: string;
 }) {
+  // Prefer data saved from the editor (localStorage) over the static mock
+  const project = loadProject(organization.id, projectProp.id) ?? projectProp;
+
   const [activeVersionId, setActiveVersionId] = useState(
     versionId ?? project.versions[0]?.id ?? "",
   );
