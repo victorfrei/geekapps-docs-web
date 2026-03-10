@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import { getOrganization, getProject } from "@/lib/mock-data";
-import { ProjectDocEditor } from "@/components/project-doc-editor";
 
 export default async function ProjectManagementPage({
   params,
@@ -15,12 +14,5 @@ export default async function ProjectManagementPage({
     notFound();
   }
 
-  return (
-    <ProjectDocEditor
-      organization={organization}
-      initialProject={project}
-      orgId={organizationId}
-      projectId={projectId}
-    />
-  );
+  return <div></div>;
 }

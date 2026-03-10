@@ -137,118 +137,143 @@
 
 /* ── Tiptap editor prose ───────────────────────────────────────────────────── */
 .tiptap-prose {
-  color: rgba(255, 255, 255, 0.80);
-  font-size: 14px;
-  line-height: 1.75;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 15px;
+  line-height: 1.7;
+  caret-color: rgba(255, 255, 255, 0.7);
 }
 
 .tiptap-prose > * + * {
-  margin-top: 0.75em;
+  margin-top: 0.35em;
+}
+
+/* Page title — H1 first child gets extra hero treatment */
+.tiptap-prose h1:first-child {
+  margin-top: 0;
 }
 
 .tiptap-prose h1 {
-  font-size: 1.75rem;
+  font-size: 2rem;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.92);
-  margin-top: 1.5em;
-  margin-bottom: 0.25em;
+  color: rgba(255, 255, 255, 0.93);
+  margin-top: 1.6em;
+  margin-bottom: 0.1em;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 .tiptap-prose h2 {
-  font-size: 1.25rem;
+  font-size: 1.35rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.85);
-  margin-top: 1.25em;
-  margin-bottom: 0.25em;
+  color: rgba(255, 255, 255, 0.87);
+  margin-top: 1.4em;
+  margin-bottom: 0.1em;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
 }
 
 .tiptap-prose h3 {
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.80);
-  margin-top: 1em;
-  margin-bottom: 0.2em;
+  margin-top: 1.2em;
+  margin-bottom: 0.1em;
+  line-height: 1.4;
 }
 
 .tiptap-prose h4 {
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.70);
 }
 
 .tiptap-prose p {
-  color: rgba(255, 255, 255, 0.65);
+  color: rgba(255, 255, 255, 0.68);
+  margin: 0;
 }
 
-.tiptap-prose p.is-editor-empty:first-child::before {
+/* Placeholder on empty paragraphs */
+.tiptap-prose p.is-empty::before,
+.tiptap-prose .is-editor-empty:first-child::before {
   content: attr(data-placeholder);
-  color: rgba(255, 255, 255, 0.20);
+  color: rgba(255, 255, 255, 0.18);
   pointer-events: none;
   float: left;
   height: 0;
 }
 
 .tiptap-prose strong {
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.90);
   font-weight: 600;
 }
 
 .tiptap-prose em {
-  color: rgba(255, 255, 255, 0.70);
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.tiptap-prose s {
+  color: rgba(255, 255, 255, 0.40);
 }
 
 .tiptap-prose code {
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 4px;
-  padding: 1px 5px;
-  font-size: 0.85em;
-  color: rgba(255, 255, 255, 0.75);
+  padding: 1px 6px;
+  font-size: 0.84em;
+  color: rgba(255, 193, 130, 0.9);
   font-family: "IBM Plex Mono", "Cascadia Code", "SFMono-Regular", monospace;
 }
 
 .tiptap-prose pre {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 10px;
-  padding: 16px 20px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  padding: 18px 20px;
   overflow-x: auto;
+  margin: 0.75em 0;
 }
 
 .tiptap-prose pre code {
   background: none;
   border: none;
   padding: 0;
-  font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.70);
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.65);
 }
 
 .tiptap-prose ul,
 .tiptap-prose ol {
-  padding-left: 1.4em;
-  color: rgba(255, 255, 255, 0.65);
-}
-
-.tiptap-prose li {
+  padding-left: 1.5em;
+  color: rgba(255, 255, 255, 0.68);
   margin: 0.2em 0;
 }
 
+.tiptap-prose li {
+  margin: 0.15em 0;
+  line-height: 1.65;
+}
+
+.tiptap-prose li p {
+  margin: 0;
+}
+
 .tiptap-prose blockquote {
-  border-left: 3px solid rgba(255, 255, 255, 0.12);
+  border-left: 3px solid rgba(255, 255, 255, 0.15);
   padding-left: 1em;
+  margin: 0.75em 0;
   color: rgba(255, 255, 255, 0.45);
   font-style: italic;
-  margin: 1em 0;
 }
 
 .tiptap-prose hr {
   border: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  margin: 2em 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  margin: 1.75em 0;
 }
 
 .tiptap-prose a {
-  color: rgba(99, 179, 237, 0.85);
+  color: rgba(120, 180, 255, 0.85);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -257,37 +282,47 @@
 .tiptap-prose table {
   border-collapse: collapse;
   width: 100%;
-  font-size: 13px;
-  border-radius: 10px;
+  font-size: 13.5px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 8px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  margin: 0.75em 0;
 }
 
 .tiptap-prose td,
 .tiptap-prose th {
   border: 1px solid rgba(255, 255, 255, 0.06);
-  padding: 8px 14px;
+  padding: 7px 13px;
   min-width: 80px;
   color: rgba(255, 255, 255, 0.65);
+  vertical-align: top;
 }
 
 .tiptap-prose th {
-  background: rgba(255, 255, 255, 0.025);
+  background: rgba(255, 255, 255, 0.03);
   font-weight: 500;
   font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: rgba(255, 255, 255, 0.35);
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.32);
+}
+
+.tiptap-prose .selectedCell {
+  position: relative;
 }
 
 .tiptap-prose .selectedCell::after {
-  background: rgba(255, 255, 255, 0.04);
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(120, 180, 255, 0.08);
+  pointer-events: none;
 }
 
 /* ── Tiptap task list ────────────────────────────────────────────────────────── */
 .tiptap-prose ul[data-type="taskList"] {
   list-style: none;
-  padding-left: 0;
+  padding-left: 0.25em;
 }
 
 .tiptap-prose ul[data-type="taskList"] li {
@@ -296,22 +331,32 @@
   gap: 8px;
 }
 
-.tiptap-prose ul[data-type="taskList"] li input[type="checkbox"] {
-  margin-top: 3px;
-  accent-color: rgba(99, 179, 237, 0.85);
-  cursor: pointer;
+.tiptap-prose ul[data-type="taskList"] li > label {
+  margin-top: 2px;
+  flex-shrink: 0;
 }
 
-/* ── Slash command popup ─────────────────────────────────────────────────────── */
-.slash-popup {
-  background: #111113;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
-  padding: 4px;
-  min-width: 220px;
-  max-height: 320px;
-  overflow-y: auto;
+.tiptap-prose ul[data-type="taskList"] li input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: rgba(120, 180, 255, 0.9);
+  cursor: pointer;
+  border-radius: 3px;
+}
+
+.tiptap-prose ul[data-type="taskList"] li > div {
+  flex: 1;
+}
+
+/* Checked task items */
+.tiptap-prose ul[data-type="taskList"] li[data-checked="true"] > div p {
+  color: rgba(255, 255, 255, 0.30);
+  text-decoration: line-through;
+}
+
+/* ── ProseMirror selection ────────────────────────────────────────────────────── */
+.tiptap-prose ::selection {
+  background: rgba(120, 180, 255, 0.18);
 }
 
 .slash-popup-item {

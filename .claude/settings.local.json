@@ -21,7 +21,9 @@
       "Bash(bunx tsc --noEmit)",
       "Bash(bun add @tiptap/extension-bubble-menu @tiptap/extension-floating-menu)",
       "Bash(node -e \"const b = require\\(''@tiptap/extension-bubble-menu''\\); console.log\\(Object.keys\\(b\\)\\)\")",
-      "Bash(node -e \"const b = require\\(''@tiptap/extension-floating-menu''\\); console.log\\(Object.keys\\(b\\)\\)\")"
+      "Bash(node -e \"const b = require\\(''@tiptap/extension-floating-menu''\\); console.log\\(Object.keys\\(b\\)\\)\")",
+      "WebFetch(domain:template.tiptap.dev)",
+      "WebFetch(domain:tiptap.dev)"
     ]
   }
 }
