@@ -19,6 +19,8 @@ import { Light } from "react-syntax-highlighter";
 import { vs2015 } from "react-syntax-highlighter/dist/esm/styles/hljs";
 import javascript from "react-syntax-highlighter/dist/esm/languages/hljs/javascript";
 import json from "react-syntax-highlighter/dist/esm/languages/hljs/json";
+import Editor from "@/components/Editor/Editor";
+import { EditorManagerProvider } from "@/contexts/EditorManager";
 
 // Register the language(s) you need for a lighter build
 Light.registerLanguage("javascript", javascript);
@@ -80,12 +82,18 @@ export default async function ProjectManagementPage({
       </div>
 
       {/* Editor */}
-      <div className="w-full h-fit flex flex-col justify-start items-start max-w-2xl mx-auto pt-40 pb-40 font-dm-sans gap-4">
-        {/* h1 */}
+      <Editor />
+    </div>
+  );
+}
+
+/**
+ * 
+ *   
         <div className="w-full h-8 font-bold text-2xl">
           CineAPI – Documentação de Referência
         </div>
-        {/* text */}
+        
         <div className="w-full h-8">
           Base URL:{" "}
           <span className="text-orange-600 dark:bg-foreground/10 bg-foreground/5 p-1 rounded-[6px] text-sm">
@@ -99,16 +107,21 @@ export default async function ProjectManagementPage({
           </span>
           )
         </div>
+
         <div className="w-full h-0.5 rounded-full my-2 bg-foreground/40"></div>
-        {/* Paragraph */}
+       
+
         <div className="w-full h-8 font-medium text-lg">Endpoints</div>
-        {/* Hightlight */}
+        
+
         <span className="text-orange-600 dark:bg-foreground/10 bg-foreground/5 p-1 rounded-[6px] text-sm">
           GET /movies
         </span>
+
         <div className="w-full h-8">
           Lista filmes com suporte a filtros e paginação.
         </div>
+
         <div className="w-full h-8 font-bold">Query params:</div>
 
         <ul className="flex flex-col gap-1.5 list-disc translate-x-10">
@@ -177,10 +190,13 @@ export default async function ProjectManagementPage({
         <span className="text-orange-600 dark:bg-foreground/10 bg-foreground/5 p-1 rounded-[6px] text-sm">
           GET /movies/:id
         </span>
+
         <div className="w-full h-8">
           Retorna detalhes completos de um filme.
         </div>
+
         <div className="w-full h-8 font-bold">Response 200:</div>
+        
         <Light
           language="json"
           style={vs2015}
@@ -205,11 +221,5 @@ export default async function ProjectManagementPage({
             2,
           )}
         </Light>
-
-        <div className="text-foreground/40 py-4">
-          Write, type '/' for commands…
-        </div>
-      </div>
-    </div>
-  );
-}
+ * 
+ */
