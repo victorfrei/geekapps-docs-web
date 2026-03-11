@@ -1,36 +1,20 @@
 import type { Metadata } from "next";
-import Script from "next/script";
 import "./globals.css";
+import BodyWrapper from "@/components/BodyWrapper";
+import { DM_Sans } from "next/font/google";
+import { ThemeManagerProvider } from "@/contexts/ThemeManager";
 
 export const metadata: Metadata = {
   title: "GeekApps Docs",
   description: "Documentacao de APIs por organizacao e projeto.",
 };
 
-const themeScript = `
-(() => {
-  const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-  const root = document.documentElement;
-
-  const applyTheme = (isDark) => {
-    root.classList.toggle("dark", isDark);
-    root.style.colorScheme = isDark ? "dark" : "light";
-  };
-
-  applyTheme(mediaQuery.matches);
-
-  const handleChange = (event) => {
-    applyTheme(event.matches);
-  };
-
-  if (typeof mediaQuery.addEventListener === "function") {
-    mediaQuery.addEventListener("change", handleChange);
-    return;
-  }
-
-  mediaQuery.addListener(handleChange);
-})();
-`;
+const DMSans = DM_Sans({
+  subsets: ["latin"],
+  weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
+  variable: "--dm-sans",
+  style: "normal",
+});
 
 export default function RootLayout({
   children,
@@ -38,13 +22,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" suppressHydrationWarning>
-      <head>
-        <Script id="system-theme" strategy="beforeInteractive">
-          {themeScript}
-        </Script>
-      </head>
-      <body className="antialiased">{children}</body>
+    <html lang="pt-BR">
+      <ThemeManagerProvider>
+        <body
+          className={`antialiased transition-colors duration-500 ${DMSans.variable}`}
+        >
+          {children}
+        </body>
+      </ThemeManagerProvider>
     </html>
   );
 }

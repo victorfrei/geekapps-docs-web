@@ -3,7 +3,13 @@
 import { use, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { gsap } from "gsap";
-import { ArrowLeftIcon, ArrowRightIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  PlusIcon,
+  SearchIcon,
+  XIcon,
+} from "lucide-react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getOrganization, type Project } from "@/lib/mock-data";
@@ -37,22 +43,22 @@ function ProjectRow({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -4 }}
       transition={{ duration: 0.25, delay: index * 0.04 }}
-      className="group flex items-center gap-4 rounded-xl border border-transparent px-4 py-3.5 transition-colors duration-150 hover:border-white/[0.06] hover:bg-white/[0.03] lg:px-5"
+      className="group flex items-center gap-4 rounded-xl border border-transparent px-4 py-3.5 transition-colors duration-150 lg:px-5"
     >
       <div className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-medium text-white">
+        <span className="block truncate text-[15px] font-medium">
           {project.name}
         </span>
-        <span className="block truncate font-mono text-[11px] text-white/25">
+        <span className="block truncate font-mono text-[11px]">
           {project.baseUrl}
         </span>
       </div>
 
-      <span className="hidden font-mono text-xs text-white/20 transition-opacity duration-200 group-hover:opacity-100 sm:block sm:opacity-0">
+      <span className="hidden font-mono text-xs transition-opacity duration-200 group-hover:opacity-100 sm:block sm:opacity-0">
         {totalRoutes}r · {project.environment}
       </span>
 
-      <ArrowRightIcon className="size-3.5 shrink-0 text-white/15 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-white/50" />
+      <ArrowRightIcon className="size-3.5 shrink-0 transition-all duration-200 group-hover:translate-x-0.5 " />
     </motion.a>
   );
 }
@@ -68,7 +74,9 @@ function CreateProjectModal({
   const [name, setName] = useState("");
   const [baseUrl, setBaseUrl] = useState("https://");
   const [description, setDescription] = useState("");
-  const [environment, setEnvironment] = useState<"Sandbox" | "Production">("Sandbox");
+  const [environment, setEnvironment] = useState<"Sandbox" | "Production">(
+    "Sandbox",
+  );
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -78,7 +86,11 @@ function CreateProjectModal({
   function submit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!name.trim()) return;
-    const slug = name.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+    const slug = name
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, "-")
+      .replace(/[^a-z0-9-]/g, "");
     onCreate({
       id: `proj-${slug}-${Date.now()}`,
       name: name.trim(),
@@ -105,7 +117,10 @@ function CreateProjectModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div
+        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        onClick={onClose}
+      />
       <motion.div
         initial={{ opacity: 0, scale: 0.96, y: 6 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -115,13 +130,19 @@ function CreateProjectModal({
       >
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-[15px] font-medium text-white">Novo projeto</h2>
-          <button type="button" onClick={onClose} className="text-white/30 hover:text-white/70 transition-colors">
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-white/30 hover:text-white/70 transition-colors"
+          >
             <XIcon className="size-4" />
           </button>
         </div>
         <form onSubmit={submit} className="space-y-3">
           <div>
-            <label className="block text-[11px] text-white/30 mb-1.5 uppercase tracking-wider">Nome</label>
+            <label className="block text-[11px] text-white/30 mb-1.5 uppercase tracking-wider">
+              Nome
+            </label>
             <input
               ref={inputRef}
               value={name}
@@ -131,7 +152,9 @@ function CreateProjectModal({
             />
           </div>
           <div>
-            <label className="block text-[11px] text-white/30 mb-1.5 uppercase tracking-wider">Base URL</label>
+            <label className="block text-[11px] text-white/30 mb-1.5 uppercase tracking-wider">
+              Base URL
+            </label>
             <input
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
@@ -140,7 +163,9 @@ function CreateProjectModal({
             />
           </div>
           <div>
-            <label className="block text-[11px] text-white/30 mb-1.5 uppercase tracking-wider">Descrição</label>
+            <label className="block text-[11px] text-white/30 mb-1.5 uppercase tracking-wider">
+              Descrição
+            </label>
             <input
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -149,7 +174,9 @@ function CreateProjectModal({
             />
           </div>
           <div>
-            <label className="block text-[11px] text-white/30 mb-1.5 uppercase tracking-wider">Ambiente</label>
+            <label className="block text-[11px] text-white/30 mb-1.5 uppercase tracking-wider">
+              Ambiente
+            </label>
             <div className="flex gap-2">
               {(["Sandbox", "Production"] as const).map((env) => (
                 <button
@@ -171,7 +198,11 @@ function CreateProjectModal({
             </div>
           </div>
           <div className="flex gap-2 justify-end pt-2">
-            <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-[12px] text-white/40 hover:text-white/70 transition-colors">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-lg text-[12px] text-white/40 hover:text-white/70 transition-colors"
+            >
               Cancelar
             </button>
             <button
@@ -240,7 +271,7 @@ function ProjectsView({
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#0a0a0b] antialiased">
+    <div className="min-h-screen antialiased">
       <AnimatePresence>
         {creating && (
           <CreateProjectModal
@@ -258,7 +289,7 @@ function ProjectsView({
         <div data-entry className="mb-10 opacity-0">
           <Link
             href="/organizations"
-            className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-white/20 transition-colors duration-150 hover:text-white/40"
+            className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] transition-colors duration-150"
           >
             <ArrowLeftIcon className="size-3" />
             Organizações
@@ -266,19 +297,22 @@ function ProjectsView({
         </div>
 
         {/* ── Header ──────────────────────────────────────────────────────────── */}
-        <div data-entry className="mb-8 opacity-0 flex items-start justify-between">
+        <div
+          data-entry
+          className="mb-8 opacity-0 flex items-start justify-between"
+        >
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/20">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] ">
               {organization.slug}
             </p>
-            <h1 className="mt-3 text-2xl font-light tracking-tight text-white">
+            <h1 className="mt-3 text-2xl font-light tracking-tight">
               Qual projeto?
             </h1>
           </div>
           <button
             type="button"
             onClick={() => setCreating(true)}
-            className="mt-4 flex items-center gap-1.5 rounded-lg border border-white/8 bg-white/4 px-3 py-2 text-[12px] text-white/50 hover:text-white/80 hover:bg-white/6 transition-colors"
+            className="mt-4 flex items-center gap-1.5 rounded-lg border px-3 py-2 text-[12px]  transition-colors"
           >
             <PlusIcon className="size-3.5" />
             Novo
@@ -287,16 +321,16 @@ function ProjectsView({
 
         {/* ── Search ──────────────────────────────────────────────────────────── */}
         <div data-entry className="relative mb-2 opacity-0">
-          <SearchIcon className="absolute left-4 top-1/2 size-3.5 -translate-y-1/2 text-white/20" />
+          <SearchIcon className="absolute left-4 top-1/2 size-3.5 -translate-y-1/2 " />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar projeto..."
-            className="w-full rounded-xl border border-white/[0.07] bg-white/[0.03] py-3 pl-10 pr-14 text-sm text-white placeholder-white/20 outline-none transition-colors duration-150 focus:border-white/[0.12] focus:bg-white/[0.05]"
+            className="w-full rounded-xl border py-3 pl-10 pr-14 text-sm outline-none transition-colors duration-150"
           />
-          <kbd className="absolute right-4 top-1/2 -translate-y-1/2 rounded-md border border-white/[0.08] px-1.5 py-0.5 font-mono text-[10px] text-white/15">
+          <kbd className="absolute right-4 top-1/2 -translate-y-1/2 rounded-md border px-1.5 py-0.5 font-mono text-[10px]">
             ⌘K
           </kbd>
         </div>
@@ -319,7 +353,7 @@ function ProjectsView({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="px-4 py-8 text-center text-sm text-white/25"
+                className="px-4 py-8 text-center text-sm "
               >
                 Nenhum projeto encontrado.
               </motion.p>
@@ -331,7 +365,7 @@ function ProjectsView({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="w-full flex items-center justify-center gap-2 rounded-xl border border-dashed border-white/10 py-8 text-[13px] text-white/25 hover:text-white/50 hover:border-white/20 transition-colors"
+                className="w-full flex items-center justify-center gap-2 rounded-xl border border-dashed py-8 text-[13px] transition-colors"
               >
                 <PlusIcon className="size-4" />
                 Criar primeiro projeto
@@ -342,7 +376,7 @@ function ProjectsView({
 
         {/* ── Footer count ────────────────────────────────────────────────────── */}
         <div data-entry className="mt-6 opacity-0">
-          <p className="font-mono text-[11px] text-white/15">
+          <p className="font-mono text-[11px]">
             {filtered.length === projects.length
               ? `${projects.length} projetos`
               : `${filtered.length} de ${projects.length}`}
