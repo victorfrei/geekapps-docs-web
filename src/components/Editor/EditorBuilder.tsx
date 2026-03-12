@@ -1,4 +1,4 @@
-import { useEditor } from "@/contexts/EditorManager";
+import { useEditor, type InlineNode } from "@/contexts/EditorManager";
 import TextBlock from "./TextBlock";
 
 export default function EditorBuilder() {
@@ -6,15 +6,7 @@ export default function EditorBuilder() {
 
   const editorBody = blocks.map((block) => {
     if (block.type === "p") {
-      return (
-        <TextBlock
-          key={block.id}
-          id={block.id}
-          text={block.content as string}
-          className={block.className}
-          style={block.style}
-        />
-      );
+      return <TextBlock key={block.id} id={block.id} content={block.content} />;
     }
 
     return null;

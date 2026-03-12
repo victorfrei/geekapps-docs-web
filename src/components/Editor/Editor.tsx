@@ -1,12 +1,20 @@
 "use client";
 
-import { useRef, type MouseEvent } from "react";
+import { useEffect, useRef, type MouseEvent } from "react";
 import { useEditor } from "@/contexts/EditorManager";
 import EditorBuilder from "./EditorBuilder";
+import BubbleMenu from "./BubbleMenu";
+import { deleteBackward, insertText } from "./Core/inline";
 
 export default function Editor() {
   const editorRef = useRef<HTMLDivElement | null>(null);
-  const { setSelectedBlock, addBlock, removeBlock, updateBlock } = useEditor();
+  const {
+    setSelectedBlock,
+    addBlock,
+    removeBlock,
+    updateBlock,
+    setSelectionRect,
+  } = useEditor();
 
   const currentElement = () => {
     const selection = window.getSelection();
@@ -22,13 +30,42 @@ export default function Editor() {
     return element?.closest<HTMLElement>("[data-id]");
   };
 
-  const handleOnClick = (e: MouseEvent<HTMLDivElement>) => {
-    const target = e.target as HTMLElement;
-    if (!target.dataset.id) return;
-    setSelectedBlock(target.dataset.id);
-  };
+  useEffect(() => {
+    const handleSelectionChange = () => {
+      const selection = window.getSelection();
+      const elem = currentElement();
+      if (!elem?.dataset.id) return;
 
-  const handleOnInput = () => {
+      setSelectedBlock(elem.dataset.id);
+
+      if (!selection || selection.isCollapsed) {
+        setSelectionRect(null);
+        return;
+      }
+
+      const range = selection.getRangeAt(0);
+      setSelectionRect(range.getBoundingClientRect());
+    };
+
+    document.addEventListener("selectionchange", handleSelectionChange);
+    return () =>
+      document.removeEventListener("selectionchange", handleSelectionChange);
+  }, []);
+
+  // const handleOnInput = () => {
+  //   const elem = currentElement();
+  //   if (!elem) return;
+
+  //   const id = elem.dataset.id;
+  //   if (!id) return;
+
+  //   setSelectedBlock(id);
+  //   updateBlock(id, { content: insertText(elem.textContent) });
+  // };
+
+  const handleBeforeInput = (e: React.InputEvent<HTMLDivElement>) => {
+    const event = e.nativeEvent as InputEvent;
+
     const elem = currentElement();
     if (!elem) return;
 
@@ -36,43 +73,54 @@ export default function Editor() {
     if (!id) return;
 
     setSelectedBlock(id);
-    updateBlock(id, { content: elem.textContent ?? "" });
-  };
 
-  const handleOnKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.shiftKey && e.key === "Enter") {
+    const selection = window.getSelection();
+    if (!selection || !selection.rangeCount) return;
+
+    const range = selection.getRangeAt(0);
+
+    const preRange = document.createRange();
+    preRange.setStart(elem, 0);
+    preRange.setEnd(range.startContainer, range.startOffset);
+
+    const offset = preRange.toString().length;
+
+    // inserir texto
+    if (event.inputType === "insertText" && event.data) {
       e.preventDefault();
 
-      const selection = window.getSelection();
-      if (!selection || !selection.rangeCount) return;
-
-      const range = selection.getRangeAt(0);
-      range.deleteContents();
-
-      const br = document.createElement("br");
-      range.insertNode(br);
-
-      range.setStartAfter(br);
-      range.setEndAfter(br);
-      selection.removeAllRanges();
-      selection.addRange(range);
+      updateBlock(id, (block) => ({
+        content: insertText(block.content, offset, event.data!),
+      }));
 
       return;
     }
 
-    if (e.key === "Enter") {
+    // shift+enter -> line break
+    if (event.inputType === "insertLineBreak") {
       e.preventDefault();
 
-      const elem = currentElement();
+      updateBlock(id, (block) => ({
+        content: insertText(block.content, offset, "\n"),
+      }));
+
+      return;
+    }
+
+    // enter -> novo bloco
+    if (event.inputType === "insertParagraph") {
+      e.preventDefault();
+
       const newBlock = addBlock({
         type: "p",
-        content: "",
+        content: [{ text: "" }],
       });
 
-      setTimeout(() => {
+      requestAnimationFrame(() => {
         const newElem = document.querySelector<HTMLElement>(
           `[data-id="${newBlock.id}"]`,
         );
+
         if (!newElem) return;
 
         const selection = window.getSelection();
@@ -84,34 +132,43 @@ export default function Editor() {
 
         selection.removeAllRanges();
         selection.addRange(range);
+
         setSelectedBlock(newBlock.id);
-      }, 0);
+      });
 
       return;
     }
 
-    if (e.key === "Backspace") {
-      const elem = currentElement();
-      if (!elem) return;
-
-      if (elem.textContent === "") {
+    // backspace
+    if (event.inputType === "deleteContentBackward") {
+      if ((elem.textContent ?? "") === "") {
         e.preventDefault();
-        removeBlock(elem.dataset.id!);
+        removeBlock(id);
+        return;
       }
+
+      e.preventDefault();
+
+      updateBlock(id, (block) => ({
+        content: deleteBackward(block.content, offset),
+      }));
+
+      return;
     }
   };
 
   return (
     <div
       ref={editorRef}
-      className="w-full h-fit flex flex-col justify-start items-start max-w-2xl mx-auto pt-40 pb-40 font-dm-sans gap-4 outline-none caret-blue-500"
+      className="w-full h-full flex flex-col justify-start items-start max-w-2xl pt-40 pb-40 font-dm-sans gap-4 outline-none caret-blue-500 mx-auto"
       contentEditable
       suppressContentEditableWarning
-      onClick={handleOnClick}
-      onInput={handleOnInput}
-      onKeyDown={handleOnKeyDown}
+      // onInput={handleOnInput}
+      onBeforeInput={handleBeforeInput}
+      // onKeyDown={handleOnKeyDown}
     >
       <EditorBuilder />
+      <BubbleMenu />
     </div>
   );
 }

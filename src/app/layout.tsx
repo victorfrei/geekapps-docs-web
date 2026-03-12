@@ -22,11 +22,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" className="w-full h-full">
       <ThemeManagerProvider>
         <EditorManagerProvider>
           <body
-            className={`antialiased transition-colors duration-500 ${DMSans.variable}`}
+            className={`antialiased transition-colors duration-500 h-full ${DMSans.variable}`}
           >
             {children}
           </body>

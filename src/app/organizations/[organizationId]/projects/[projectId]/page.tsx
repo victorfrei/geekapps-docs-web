@@ -40,7 +40,7 @@ export default async function ProjectManagementPage({
   }
 
   return (
-    <div className="flex-1">
+    <div className="w-full h-full">
       <div className="sticky top-0 flex justify-between items-center w-full h-16 px-6">
         <div className="flex justify-center items-center gap-6">
           <BookOpenTextIcon />
@@ -82,7 +82,9 @@ export default async function ProjectManagementPage({
       </div>
 
       {/* Editor */}
-      <Editor />
+      <div className="w-full h-[calc(100%-4rem)]">
+        <Editor />
+      </div>
     </div>
   );
 }

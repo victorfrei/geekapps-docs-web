@@ -11,12 +11,17 @@ import {
 } from "react";
 import { v4 as uuidv4 } from "uuid";
 
+export type InlineStyle = "bold" | "italic" | "underline" | "strikethrough";
+
+export type InlineNode = {
+  text: string;
+  styles?: InlineStyle[];
+};
+
 type EditorBlock = {
   id: string;
   type: "h1" | "p" | "h2" | "h3" | "list" | "button" | "code";
-  content: string | string[];
-  className?: string;
-  style?: CSSProperties;
+  content: InlineNode[];
 };
 
 type EditorContextType = {
@@ -25,7 +30,12 @@ type EditorContextType = {
   blocks: EditorBlock[];
   addBlock: (data: Omit<EditorBlock, "id">) => EditorBlock;
   removeBlock: (id: string) => void;
-  updateBlock: (id: string, data: Partial<EditorBlock>) => void;
+  updateBlock: (
+    id: string,
+    data: Partial<EditorBlock> | ((block: EditorBlock) => Partial<EditorBlock>),
+  ) => void;
+  selectionRect: DOMRect | null;
+  setSelectionRect: Dispatch<SetStateAction<DOMRect | null>>;
 };
 
 const EditorContext = createContext<EditorContextType | null>(null);
@@ -33,13 +43,14 @@ const EditorContext = createContext<EditorContextType | null>(null);
 const EditorManagerProvider = ({ children }: { children: React.ReactNode }) => {
   const [selectedBlock, setSelectedBlock] = useState<string | null>(null);
   const [blocks, setBlocks] = useState<EditorBlock[]>([]);
+  const [selectionRect, setSelectionRect] = useState<DOMRect | null>(null);
 
   useEffect(() => {
     if (blocks.length <= 0) {
       const defaultBlock: EditorBlock = {
         id: uuidv4(),
         type: "p",
-        content: "",
+        content: [{ text: "" }],
       };
       setBlocks([defaultBlock]);
     }
@@ -66,9 +77,18 @@ const EditorManagerProvider = ({ children }: { children: React.ReactNode }) => {
     setBlocks((old) => [...old.filter((block) => block.id !== id)]);
   };
 
-  const updateBlock = (id: string, data: Partial<EditorBlock>) => {
+  const updateBlock = (
+    id: string,
+    data: Partial<EditorBlock> | ((block: EditorBlock) => Partial<EditorBlock>),
+  ) => {
     setBlocks((old) =>
-      old.map((block) => (block.id === id ? { ...block, ...data } : block)),
+      old.map((block) => {
+        if (block.id !== id) return block;
+
+        const update = typeof data === "function" ? data(block) : data;
+
+        return { ...block, ...update };
+      }),
     );
   };
 
@@ -81,6 +101,8 @@ const EditorManagerProvider = ({ children }: { children: React.ReactNode }) => {
         addBlock,
         removeBlock,
         updateBlock,
+        selectionRect,
+        setSelectionRect,
       }}
     >
       {children}
