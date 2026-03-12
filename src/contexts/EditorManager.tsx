@@ -3,23 +3,86 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useState,
+  type CSSProperties,
   type Dispatch,
   type SetStateAction,
 } from "react";
+import { v4 as uuidv4 } from "uuid";
+
+type EditorBlock = {
+  id: string;
+  type: "h1" | "p" | "h2" | "h3" | "list" | "button" | "code";
+  content: string | string[];
+  className?: string;
+  style?: CSSProperties;
+};
 
 type EditorContextType = {
   selectedBlock: string | null;
   setSelectedBlock: Dispatch<SetStateAction<string | null>>;
+  blocks: EditorBlock[];
+  addBlock: (data: Omit<EditorBlock, "id">) => EditorBlock;
+  removeBlock: (id: string) => void;
+  updateBlock: (id: string, data: Partial<EditorBlock>) => void;
 };
 
 const EditorContext = createContext<EditorContextType | null>(null);
 
 const EditorManagerProvider = ({ children }: { children: React.ReactNode }) => {
   const [selectedBlock, setSelectedBlock] = useState<string | null>(null);
+  const [blocks, setBlocks] = useState<EditorBlock[]>([]);
+
+  useEffect(() => {
+    if (blocks.length <= 0) {
+      const defaultBlock: EditorBlock = {
+        id: uuidv4(),
+        type: "p",
+        content: "",
+      };
+      setBlocks([defaultBlock]);
+    }
+  }, [blocks]);
+
+  useEffect(() => {
+    const selection = window.getSelection();
+    console.log(selection);
+    if (selection?.anchorNode) {
+      const node = selection.anchorNode as HTMLElement;
+
+      console.log(node.parentElement?.closest("[data-id]"));
+    }
+  }, [blocks]);
+
+  const addBlock = (data: Omit<EditorBlock, "id">) => {
+    const id = uuidv4();
+    const newBlock = { ...data, id };
+    setBlocks((old) => [...old, newBlock]);
+    return newBlock;
+  };
+
+  const removeBlock = (id: string) => {
+    setBlocks((old) => [...old.filter((block) => block.id !== id)]);
+  };
+
+  const updateBlock = (id: string, data: Partial<EditorBlock>) => {
+    setBlocks((old) =>
+      old.map((block) => (block.id === id ? { ...block, ...data } : block)),
+    );
+  };
 
   return (
-    <EditorContext.Provider value={{ selectedBlock, setSelectedBlock }}>
+    <EditorContext.Provider
+      value={{
+        selectedBlock,
+        setSelectedBlock,
+        blocks,
+        addBlock,
+        removeBlock,
+        updateBlock,
+      }}
+    >
       {children}
     </EditorContext.Provider>
   );
