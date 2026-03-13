@@ -16,7 +16,16 @@ export type InlineStyle = "bold" | "italic" | "underline" | "strikethrough";
 export type InlineNode = {
   text: string;
   styles?: InlineStyle[];
+  color?: string;
+  highlight?: string;
+  href?: string;
 };
+
+export type LineBreakNode = {
+  type: "br";
+};
+
+export type RenderNode = InlineNode | LineBreakNode;
 
 type EditorBlock = {
   id: string;
@@ -47,24 +56,9 @@ const EditorManagerProvider = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     if (blocks.length <= 0) {
-      const defaultBlock: EditorBlock = {
-        id: uuidv4(),
-        type: "p",
-        content: [{ text: "" }],
-      };
-      setBlocks([defaultBlock]);
+      addBlock({ type: "p", content: [{ text: "" }] });
     }
-  }, [blocks]);
-
-  useEffect(() => {
-    const selection = window.getSelection();
-    console.log(selection);
-    if (selection?.anchorNode) {
-      const node = selection.anchorNode as HTMLElement;
-
-      console.log(node.parentElement?.closest("[data-id]"));
-    }
-  }, [blocks]);
+  }, [blocks.length]);
 
   const addBlock = (data: Omit<EditorBlock, "id">) => {
     const id = uuidv4();
