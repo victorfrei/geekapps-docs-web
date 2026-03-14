@@ -1,10 +1,8 @@
 "use client";
 
 import { useEditor } from "@/contexts/EditorManager";
-import { common, createLowlight } from "lowlight";
-import { useEffect, useRef } from "react";
-
-const lowlight = createLowlight(common);
+import { type Highlighter, createHighlighter } from "shiki";
+import { useEffect, useRef, useState } from "react";
 
 const LANGUAGES = [
   "plaintext",
@@ -34,42 +32,40 @@ const LANGUAGES = [
 
 export { LANGUAGES };
 
-type HastNode =
-  | { type: "text"; value: string }
-  | {
-      type: "element";
-      tagName: string;
-      properties: { className?: string[] };
-      children: HastNode[];
-    };
+// singleton highlighter promise
+let highlighterPromise: Promise<Highlighter> | null = null;
 
-function nodesToHTML(nodes: HastNode[]): string {
-  return nodes
-    .map((node) => {
-      if (node.type === "text")
-        return node.value
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;");
-      const cls = node.properties?.className?.join(" ") ?? "";
-      return `<span class="${cls}">${nodesToHTML(node.children)}</span>`;
-    })
-    .join("");
-}
-
-function highlightToHTML(lang: string, code: string): string {
-  try {
-    const tree = lowlight.highlight(lang, code);
-    return nodesToHTML(tree.children as HastNode[]);
-  } catch {
-    return code
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
+function getHighlighter(): Promise<Highlighter> {
+  if (!highlighterPromise) {
+    highlighterPromise = createHighlighter({
+      themes: ["github-dark", "github-light"],
+      langs: LANGUAGES as Parameters<typeof createHighlighter>[0]["langs"],
+    });
   }
+  return highlighterPromise;
 }
 
-// shared style so textarea and highlight layer are pixel-perfect aligned
+type Token = { content: string; color: string };
+type Line = Token[];
+
+function tokenize(
+  highlighter: Highlighter,
+  lang: string,
+  code: string,
+  theme: "github-dark" | "github-light",
+): Line[] {
+  const result = highlighter.codeToTokens(code, {
+    lang: (LANGUAGES.includes(lang) ? lang : "plaintext") as Parameters<
+      typeof highlighter.codeToTokens
+    >[1]["lang"],
+    theme,
+  });
+  return result.tokens.map((line) =>
+    line.map((t) => ({ content: t.content, color: t.color ?? "inherit" })),
+  );
+}
+
+// shared style so highlight layer and textarea are pixel-perfect aligned
 const AREA_STYLE: React.CSSProperties = {
   fontFamily: "var(--font-mono, monospace)",
   fontSize: "0.875rem",
@@ -95,18 +91,48 @@ const CodeBlock = ({
     setSelectedBlock,
     setSelectionRect,
   } = useEditor();
-  const highlightRef = useRef<HTMLElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const blockRef = useRef<HTMLDivElement>(null);
+  const [highlighter, setHighlighter] = useState<Highlighter | null>(null);
+  const [lines, setLines] = useState<Line[]>([]);
+  const [isDark, setIsDark] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      document.documentElement.classList.contains("dark"),
+  );
 
   const code = content.map((n) => n.text).join("");
 
-  // sync highlight layer
+  // load shiki highlighter once
   useEffect(() => {
-    const el = highlightRef.current;
-    if (!el) return;
-    el.innerHTML = code ? highlightToHTML(language, code) : "";
-  }, [code, language]);
+    getHighlighter().then(setHighlighter);
+  }, []);
+
+  // watch for dark/light class changes on <html>
+  useEffect(() => {
+    const obs = new MutationObserver(() => {
+      setIsDark(document.documentElement.classList.contains("dark"));
+    });
+    obs.observe(document.documentElement, { attributeFilter: ["class"] });
+    return () => obs.disconnect();
+  }, []);
+
+  // re-tokenize whenever code, language, highlighter, or theme changes
+  useEffect(() => {
+    if (!highlighter) return;
+    if (!code) {
+      setLines([]);
+      return;
+    }
+    setLines(
+      tokenize(
+        highlighter,
+        language,
+        code,
+        isDark ? "github-dark" : "github-light",
+      ),
+    );
+  }, [code, language, highlighter, isDark]);
 
   // auto-grow textarea
   useEffect(() => {
@@ -171,16 +197,29 @@ const CodeBlock = ({
       data-id={id}
       contentEditable={false}
       onMouseDown={showBubble}
-      className="relative w-full font-mono text-sm rounded-2xl overflow-clip "
+      className="relative w-full font-mono text-sm rounded-2xl overflow-clip"
     >
       {/* stacked: highlight layer behind, textarea on top */}
       <div className="relative">
-        <pre aria-hidden className="pointer-events-none select-none m-0 w-full">
-          <code
-            ref={highlightRef}
-            className="hljs block whitespace-pre-wrap"
-            style={AREA_STYLE}
-          />
+        <pre
+          aria-hidden
+          className="pointer-events-none select-none m-0 w-full bg-gray-100 dark:bg-gray-100/5"
+        >
+          <code className="block whitespace-pre-wrap" style={AREA_STYLE}>
+            {lines.length === 0 && "\n"}
+            {lines.map((line, li) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: stable by position
+              <span key={li}>
+                {line.map((token, ti) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: stable by position
+                  <span key={ti} style={{ color: token.color }}>
+                    {token.content}
+                  </span>
+                ))}
+                {li < lines.length - 1 && "\n"}
+              </span>
+            ))}
+          </code>
         </pre>
         <textarea
           ref={textareaRef}
@@ -202,8 +241,8 @@ const CodeBlock = ({
           spellCheck={false}
           rows={1}
           placeholder="// write code here…"
-          className="absolute w-full inset-0 bg-gray-100 dark:bg-gray-800 caret-blue-400 resize-none outline-none! border-0! ring-0! whitespace-pre-wrap placeholder:text-foreground/25 overflow-hidden"
-          style={AREA_STYLE}
+          className="absolute w-full inset-0 bg-transparent caret-blue-400 resize-none outline-none! border-0! ring-0! whitespace-pre-wrap placeholder:text-white/25 overflow-hidden"
+          style={{ ...AREA_STYLE, color: "transparent" }}
         />
       </div>
     </div>
