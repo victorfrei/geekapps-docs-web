@@ -27,10 +27,28 @@ export type LineBreakNode = {
 
 export type RenderNode = InlineNode | LineBreakNode;
 
-type EditorBlock = {
+export type BlockType =
+  | "p"
+  | "h1"
+  | "h2"
+  | "h3"
+  | "h4"
+  | "quote"
+  | "code"
+  | "link"
+  | "numbered-list"
+  | "bullet-list";
+
+export type EditorBlock = {
   id: string;
-  type: "h1" | "p" | "h2" | "h3" | "list" | "button" | "code";
+  type: BlockType;
   content: InlineNode[];
+  // for link blocks
+  href?: string;
+  // for list items — each item is a separate block; this tracks display index
+  listIndex?: number;
+  // for code blocks
+  language?: string;
 };
 
 type EditorContextType = {
@@ -43,6 +61,7 @@ type EditorContextType = {
     id: string,
     data: Partial<EditorBlock> | ((block: EditorBlock) => Partial<EditorBlock>),
   ) => void;
+  moveBlock: (fromId: string, toId: string) => void;
   selectionRect: DOMRect | null;
   setSelectionRect: Dispatch<SetStateAction<DOMRect | null>>;
 };
@@ -71,6 +90,19 @@ const EditorManagerProvider = ({ children }: { children: React.ReactNode }) => {
     setBlocks((old) => [...old.filter((block) => block.id !== id)]);
   };
 
+  const moveBlock = (fromId: string, toId: string) => {
+    if (fromId === toId) return;
+    setBlocks((old) => {
+      const fromIdx = old.findIndex((b) => b.id === fromId);
+      const toIdx = old.findIndex((b) => b.id === toId);
+      if (fromIdx === -1 || toIdx === -1) return old;
+      const next = [...old];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next;
+    });
+  };
+
   const updateBlock = (
     id: string,
     data: Partial<EditorBlock> | ((block: EditorBlock) => Partial<EditorBlock>),
@@ -95,6 +127,7 @@ const EditorManagerProvider = ({ children }: { children: React.ReactNode }) => {
         addBlock,
         removeBlock,
         updateBlock,
+        moveBlock,
         selectionRect,
         setSelectionRect,
       }}

@@ -1,11 +1,15 @@
-export const HEADING_OPTIONS = [
-  "Text",
-  "Heading 1",
-  "Heading 2",
-  "Heading 3",
-  "Heading 4",
-  "Quote",
-  "Code Block",
+import type { BlockType } from "@/contexts/EditorManager";
+
+export const HEADING_OPTIONS: { label: string; type: BlockType }[] = [
+  { label: "Text", type: "p" },
+  { label: "Heading 1", type: "h1" },
+  { label: "Heading 2", type: "h2" },
+  { label: "Heading 3", type: "h3" },
+  { label: "Heading 4", type: "h4" },
+  { label: "Quote", type: "quote" },
+  { label: "Code Block", type: "code" },
+  { label: "Bullet List", type: "bullet-list" },
+  { label: "Numbered List", type: "numbered-list" },
 ];
 
 export const IMPROVE_ITEMS: ({ label: string; hasSubmenu?: boolean } | null)[] = [
@@ -91,4 +95,4 @@ export const HIGHLIGHT_COLORS = [
 
 export const RECENTLY_USED = ["#d4d4d4", "#1a1a1a", "#22c55e"];
 
-export type OpenMenu = "none" | "improve" | "link" | "color" | "more";
+export type OpenMenu = "none" | "improve" | "link" | "color" | "more" | "lang";

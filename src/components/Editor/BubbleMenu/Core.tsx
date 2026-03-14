@@ -12,9 +12,11 @@ import {
   Italic,
   Underline,
   Strikethrough,
-  Code,
   Link,
   MoreHorizontal,
+  Copy,
+  Trash2,
+  Check,
 } from "lucide-react";
 import type { OpenMenu } from "./constants";
 import { VDivider, ToolBtn } from "./primitives";
@@ -24,17 +26,19 @@ import { ColorBtn } from "./ColorBtn";
 import { LinkPanel } from "./LinkPanel";
 import { ColorPanel } from "./ColorPanel";
 import { MoreMenu } from "./MoreMenu";
+import { LANGUAGES } from "@/components/Blocks/CodeBlock";
+import { ChevronDown } from "lucide-react";
 
 export default function BubbleMenu() {
-  const { selectionRect, updateBlock, selectedBlock, blocks } = useEditor();
+  const { selectionRect, updateBlock, selectedBlock, blocks, removeBlock, setSelectionRect } = useEditor();
 
-  const [heading, setHeading] = useState("Heading 1");
   const [headingOpen, setHeadingOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<OpenMenu>("none");
   const [linkVal, setLinkVal] = useState("");
   const [textColor, setTextColor] = useState("#d4d4d4");
   const [highlight, setHighlight] = useState("transparent");
   const [activeStyles, setActiveStyles] = useState<Set<InlineStyle>>(new Set());
+  const [copied, setCopied] = useState(false);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const savedRange = useRef<{ start: number; end: number } | null>(null);
@@ -92,6 +96,9 @@ export default function BubbleMenu() {
   }, [selectionRect, selectedBlock, blocks]);
 
   if (!selectionRect) return null;
+
+  const selectedBlockData = blocks.find((b) => b.id === selectedBlock);
+  const isCodeBlock = selectedBlockData?.type === "code";
 
   const top = selectionRect.top + window.scrollY - 60;
   const left = selectionRect.left - 10;
@@ -171,8 +178,64 @@ export default function BubbleMenu() {
     setHeadingOpen(false);
   };
 
+  if (isCodeBlock) {
+    const code = selectedBlockData?.content.map((n) => n.text).join("") ?? "";
+    const currentLang = selectedBlockData?.language ?? "plaintext";
+    const handleCopy = () => {
+      navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    };
+    const handleDelete = () => {
+      if (!selectedBlock) return;
+      removeBlock(selectedBlock);
+      setSelectionRect(null);
+    };
+
+    return (
+      <div ref={rootRef} data-bubble-menu style={{ top, left }} className="fixed z-50">
+        <div className="relative flex items-center gap-0.5 px-1.5 rounded-full shadow-lg bg-background border border-border">
+          {/* language picker */}
+          <button
+            onMouseDown={(e) => { e.preventDefault(); setOpenMenu((p) => p === "lang" ? "none" : "lang"); }}
+            className="flex items-center gap-1 px-2 h-8 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+          >
+            {currentLang}
+            <ChevronDown size={10} />
+          </button>
+          <VDivider />
+          <ToolBtn onClick={handleCopy}>
+            {copied ? <Check size={16} className="text-green-400" /> : <Copy size={16} />}
+          </ToolBtn>
+          <VDivider />
+          <ToolBtn onClick={handleDelete}>
+            <Trash2 size={16} className="text-red-400" />
+          </ToolBtn>
+        </div>
+        {openMenu === "lang" && (
+          <div className="absolute left-0 top-[calc(100%+6px)] z-50 bg-popover border border-border rounded-xl p-1 min-w-36 max-h-60 overflow-y-auto shadow-xl">
+            {LANGUAGES.map((lang) => (
+              <button
+                key={lang}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  if (selectedBlock) updateBlock(selectedBlock, { language: lang });
+                  setOpenMenu("none");
+                }}
+                className={`w-full text-left px-3 py-1.5 rounded-lg text-xs cursor-pointer transition-colors font-[inherit]
+                  ${currentLang === lang ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+              >
+                {lang}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div ref={rootRef} style={{ top, left }} className="fixed z-50">
+    <div ref={rootRef} data-bubble-menu style={{ top, left }} className="fixed z-50">
       <div className="flex items-center gap-0.5 px-1.5 rounded-full shadow-lg bg-background border border-border">
         <ImproveBtn
           active={openMenu === "improve"}
@@ -181,14 +244,16 @@ export default function BubbleMenu() {
         />
         <VDivider />
         <HeadingBtn
-          heading={heading}
+          blockType={
+            blocks.find((b) => b.id === selectedBlock)?.type ?? "p"
+          }
           open={headingOpen}
           onToggle={() => {
             setHeadingOpen((v) => !v);
             setOpenMenu("none");
           }}
-          onSelect={(opt) => {
-            setHeading(opt);
+          onSelect={(type) => {
+            if (selectedBlock) updateBlock(selectedBlock, { type });
             setHeadingOpen(false);
           }}
         />
@@ -228,15 +293,6 @@ export default function BubbleMenu() {
           }}
         >
           <Strikethrough size={16} />
-        </ToolBtn>
-        <ToolBtn
-          active={false}
-          onMouseDown={(e) => {
-            e.preventDefault();
-            applyFormat("code");
-          }}
-        >
-          <Code size={16} />
         </ToolBtn>
         <ToolBtn active={openMenu === "link"} onClick={() => toggle("link")}>
           <Link size={16} />

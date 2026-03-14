@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, type MouseEvent } from "react";
 import { useEditor } from "@/contexts/EditorManager";
 import EditorBuilder from "./EditorBuilder";
 import BubbleMenu from "./BubbleMenu";
+import HandleMenu from "./HandleMenu";
 import {
   deleteBackward,
   deleteRange,
@@ -39,6 +40,9 @@ export default function Editor() {
 
   useEffect(() => {
     const handleSelectionChange = () => {
+      // textarea handles its own selection/focus — don't interfere
+      if (document.activeElement instanceof HTMLTextAreaElement) return;
+
       const selection = window.getSelection();
       const elem = currentElement();
       if (!elem?.dataset.id) return;
@@ -64,6 +68,13 @@ export default function Editor() {
 
   const handleBeforeInput = useCallback(
     (event: InputEvent) => {
+      // leave textarea/input alone (e.g. CodeBlock uses a textarea)
+      if (
+        event.target instanceof HTMLTextAreaElement ||
+        event.target instanceof HTMLInputElement
+      )
+        return;
+
       const elem = currentElement();
       if (!elem) return;
 
@@ -258,17 +269,17 @@ export default function Editor() {
   }, [blocks]);
 
   return (
-    <div
-      ref={editorRef}
-      className="w-full h-full flex flex-col justify-start items-start max-w-2xl pt-40 pb-40 font-dm-sans gap-4 outline-none caret-blue-500 mx-auto"
-      contentEditable
-      suppressContentEditableWarning
-      // onInput={handleOnInput}
-      // onBeforeInput={handleBeforeInput}
-      // onKeyDown={handleOnKeyDown}
-    >
-      <EditorBuilder />
+    <div className="w-full h-full">
+      <div
+        ref={editorRef}
+        className="w-full h-full outline-none"
+        contentEditable
+        suppressContentEditableWarning
+      >
+        <EditorBuilder />
+      </div>
       <BubbleMenu />
+      <HandleMenu />
     </div>
   );
 }

@@ -55,6 +55,8 @@ export function findNodeAtOffset(nodes: InlineNode[], offset: number) {
     acc = end;
   }
 
+  if (nodes.length === 0) return { index: 0, localOffset: 0 };
+
   return {
     index: nodes.length - 1,
     localOffset: nodes[nodes.length - 1].text.length,
@@ -139,7 +141,10 @@ export function applyStyle(
         const newStyles = removing
           ? (node.styles ?? []).filter((s) => s !== style)
           : [...new Set([...(node.styles ?? []), style])];
-        result.push({ text: middle, styles: newStyles.length ? newStyles : undefined });
+        result.push({
+          text: middle,
+          styles: newStyles.length ? newStyles : undefined,
+        });
       }
 
       if (after) result.push({ text: after, styles: node.styles });
@@ -155,7 +160,11 @@ export function applyMeta(
   nodes: InlineNode[],
   start: number,
   end: number,
-  meta: { color?: string | null; highlight?: string | null; href?: string | null },
+  meta: {
+    color?: string | null;
+    highlight?: string | null;
+    href?: string | null;
+  },
 ): InlineNode[] {
   let acc = 0;
   const result: InlineNode[] = [];
@@ -179,7 +188,8 @@ export function applyMeta(
       if (middle) {
         const updated: InlineNode = { ...node, text: middle };
         if ("color" in meta) updated.color = meta.color ?? undefined;
-        if ("highlight" in meta) updated.highlight = meta.highlight ?? undefined;
+        if ("highlight" in meta)
+          updated.highlight = meta.highlight ?? undefined;
         if ("href" in meta) updated.href = meta.href ?? undefined;
         result.push(updated);
       }
@@ -211,7 +221,9 @@ export function deleteRange(
       result.push(node);
     } else {
       const before = node.text.slice(0, Math.max(0, start - nodeStart));
-      const after = node.text.slice(Math.min(node.text.length, end - nodeStart));
+      const after = node.text.slice(
+        Math.min(node.text.length, end - nodeStart),
+      );
       const remaining = before + after;
       if (remaining) result.push({ ...node, text: remaining });
     }
@@ -311,7 +323,13 @@ export function expandNodes(content: InlineNode[]): RenderNode[] {
     const segments = node.text.split("\n");
 
     segments.forEach((segment, i) => {
-      result.push({ text: segment, styles: node.styles });
+      result.push({
+        text: segment,
+        styles: node.styles,
+        color: node.color,
+        highlight: node.highlight,
+        href: node.href,
+      });
 
       if (i < segments.length - 1) {
         result.push({ type: "br" });
