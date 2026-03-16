@@ -86,3 +86,21 @@ When the menu is open, `onMouseMove` returns early (`menuOpenRef.current`) so th
 - **Drag** (pointer moved ≥ 5 px): reorders blocks via `moveBlock`
 
 Detection uses `startY` stored in `DragState` compared against current `y` in `onPointerUp`.
+
+## Inline code style
+
+`"code"` is a member of `InlineStyle` and is toggled via the BubbleMenu `Code2` button. Rendering in `renderInline.ts` wraps the text in a `<code>` element with inline styles (monospace font, muted background, small padding/radius). The `code` wrap is applied **before** `underline`/`italic`/`bold` so those styles nest inside it. Paste parsing in `parsePaste.ts` recognises `<code>` tags and pushes `"code"` into `nextStyles`.
+
+## List block single-element pattern
+
+`ListBlock` renders as a single `<p data-id={id} data-marker={…}>` instead of a `<div>` wrapper + inner `<p>`. The bullet/number marker is injected via a CSS `::before` pseudo-element driven by `attr(data-marker)` (defined in `globals.css`). This keeps the `data-id` on the outermost element so HandleMenu hover and caret placement work correctly. The placeholder uses `after:` (not `before:`) to avoid conflicting with the marker pseudo-element.
+
+## Menu bounds checking
+
+All floating menus (`BubbleMenu`, `SlashMenu`, `AiMenu`) clamp their `left` position so they never overflow the right edge of the viewport:
+
+- `BubbleMenu`: `left = Math.max(10, Math.min(rect.left - 10, window.innerWidth - 320))`
+- `SlashMenu`: smart flip — if `left + MENU_WIDTH > window.innerWidth - 8`, use `window.innerWidth - MENU_WIDTH - 8`
+- `AiMenu`: `left: Math.min(left, window.innerWidth - 264)`
+
+`BubbleMenu` also drops `window.scrollY` from `top` since it uses `position: fixed` (viewport-relative), not `position: absolute`.

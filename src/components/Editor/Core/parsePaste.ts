@@ -52,6 +52,7 @@ function parseInlineNodes(root: Node): InlineNode[] {
     else if (tag === "s" || tag === "del" || tag === "strike")
       nextStyles.push("strikethrough");
     else if (tag === "a") nextHref = (el as HTMLAnchorElement).href || undefined;
+    else if (tag === "code") nextStyles.push("code");
 
     const inlineColor = (el as HTMLElement).style?.color;
     if (inlineColor) nextColor = inlineColor;

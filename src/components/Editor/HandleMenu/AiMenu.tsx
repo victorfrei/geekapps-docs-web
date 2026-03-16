@@ -172,7 +172,7 @@ export function AiMenu({ blockId, top, left, onClose }: Props) {
     <div
       data-ai-menu
       role="menu"
-      style={{ top, left }}
+      style={{ top, left: Math.min(left, window.innerWidth - 264) }}
       className="fixed z-70 w-64 bg-popover border border-border rounded-xl shadow-xl overflow-hidden"
     >
       {/* Custom prompt input */}

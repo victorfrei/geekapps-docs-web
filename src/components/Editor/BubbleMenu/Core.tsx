@@ -2,6 +2,7 @@ import {
   Bold,
   Check,
   ChevronDown,
+  Code2,
   Copy,
   Italic,
   Link,
@@ -98,6 +99,7 @@ export default function BubbleMenu() {
       "italic",
       "underline",
       "strikethrough",
+      "code",
     ];
     const active = new Set<InlineStyle>(
       styles.filter((s) => selectionHasStyle(block.content, start, end, s)),
@@ -110,8 +112,8 @@ export default function BubbleMenu() {
   const selectedBlockData = blocks.find((b) => b.id === selectedBlock);
   const isCodeBlock = selectedBlockData?.type === "code";
 
-  const top = selectionRect.top + window.scrollY - 60;
-  const left = selectionRect.left - 10;
+  const top = selectionRect.top - 60;
+  const left = Math.max(10, Math.min(selectionRect.left - 10, window.innerWidth - 320));
 
   const applyFormat = (format: InlineStyle) => {
     if (!selectedBlock) return;
@@ -190,7 +192,8 @@ export default function BubbleMenu() {
 
   if (isCodeBlock) {
     const code = selectedBlockData?.content.map((n) => n.text).join("") ?? "";
-    const currentLang = selectedBlockData?.language ?? "plaintext";
+    const currentLang = selectedBlockData?.language ?? "automatic";
+    const displayLang = currentLang === "automatic" ? "auto" : currentLang;
     const handleCopy = () => {
       navigator.clipboard.writeText(code);
       setCopied(true);
@@ -218,7 +221,7 @@ export default function BubbleMenu() {
             }}
             className="flex items-center gap-1 px-2 h-8 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
           >
-            {currentLang}
+            {displayLang}
             <ChevronDown size={10} />
           </button>
           <VDivider />
@@ -319,6 +322,15 @@ export default function BubbleMenu() {
           }}
         >
           <Strikethrough size={16} />
+        </ToolBtn>
+        <ToolBtn
+          active={activeStyles.has("code")}
+          onMouseDown={(e) => {
+            e.preventDefault();
+            applyFormat("code");
+          }}
+        >
+          <Code2 size={14} />
         </ToolBtn>
         <ToolBtn active={openMenu === "link"} onClick={() => toggle("link")}>
           <Link size={16} />

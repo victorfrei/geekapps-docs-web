@@ -19,7 +19,6 @@ import { type BlockType, useEditor } from "@/contexts/EditorManager";
 
 type Command = {
   label: string;
-  description: string;
   icon: React.ReactNode;
   category: "ai" | "style";
   action: "block" | "ai";
@@ -28,103 +27,89 @@ type Command = {
 };
 
 const COMMANDS: Command[] = [
-  // AI
   {
     label: "Continue Writing",
-    description: "Let AI continue the text",
-    icon: <Wand2 size={15} />,
+    icon: <Wand2 size={14} />,
     category: "ai",
     action: "ai",
     aiAction: "continue",
   },
   {
     label: "Ask AI",
-    description: "Ask AI anything",
-    icon: <Sparkles size={15} />,
+    icon: <Sparkles size={14} />,
     category: "ai",
     action: "ai",
     aiAction: "ask",
   },
-  // Style
+  {
+    label: "Summary",
+    icon: <AlignLeft size={14} />,
+    category: "ai",
+    action: "ai",
+    aiAction: "summarize",
+  },
   {
     label: "Text",
-    description: "Plain paragraph",
-    icon: <Text size={15} />,
+    icon: <Text size={14} />,
     category: "style",
     action: "block",
     blockType: "p",
   },
   {
     label: "Heading 1",
-    description: "Large section heading",
-    icon: <Heading1 size={15} />,
+    icon: <Heading1 size={14} />,
     category: "style",
     action: "block",
     blockType: "h1",
   },
   {
     label: "Heading 2",
-    description: "Medium section heading",
-    icon: <Heading2 size={15} />,
+    icon: <Heading2 size={14} />,
     category: "style",
     action: "block",
     blockType: "h2",
   },
   {
     label: "Heading 3",
-    description: "Small section heading",
-    icon: <Heading3 size={15} />,
+    icon: <Heading3 size={14} />,
     category: "style",
     action: "block",
     blockType: "h3",
   },
   {
     label: "Heading 4",
-    description: "Extra small heading",
-    icon: <Heading4 size={15} />,
+    icon: <Heading4 size={14} />,
     category: "style",
     action: "block",
     blockType: "h4",
   },
   {
     label: "Bullet List",
-    description: "Unordered list",
-    icon: <List size={15} />,
+    icon: <List size={14} />,
     category: "style",
     action: "block",
     blockType: "bullet-list",
   },
   {
     label: "Numbered List",
-    description: "Ordered list",
-    icon: <ListOrdered size={15} />,
+    icon: <ListOrdered size={14} />,
     category: "style",
     action: "block",
     blockType: "numbered-list",
   },
   {
     label: "Blockquote",
-    description: "Quoted text",
-    icon: <Quote size={15} />,
+    icon: <Quote size={14} />,
     category: "style",
     action: "block",
     blockType: "quote",
   },
   {
     label: "Code Block",
-    description: "Code with syntax highlighting",
-    icon: <Code2 size={15} />,
+    icon: <Code2 size={14} />,
     category: "style",
     action: "block",
     blockType: "code",
-  },
-  {
-    label: "Summary",
-    description: "Summarize above content",
-    icon: <AlignLeft size={15} />,
-    category: "ai",
-    action: "ai",
-    aiAction: "summarize",
   },
 ];
 
@@ -148,16 +133,15 @@ export default function SlashMenu({
   const [activeIdx, setActiveIdx] = useState(0);
   const prevFilterRef = useRef(filter);
   const inputRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const MENU_WIDTH = 240;
 
   const filtered = COMMANDS.filter(
     (c) =>
-      !filter ||
-      c.label.toLowerCase().includes(filter.toLowerCase()) ||
-      c.description.toLowerCase().includes(filter.toLowerCase()),
+      !filter || c.label.toLowerCase().includes(filter.toLowerCase()),
   );
 
-  // Reset active index when filter changes (derived, no extra effect needed)
   if (prevFilterRef.current !== filter) {
     prevFilterRef.current = filter;
     setActiveIdx(0);
@@ -167,7 +151,6 @@ export default function SlashMenu({
     inputRef.current?.focus();
   }, []);
 
-  // Close on outside click
   useEffect(() => {
     const onMouseDown = (e: MouseEvent) => {
       if (!(e.target as HTMLElement).closest("[data-slash-menu]")) onClose();
@@ -176,24 +159,22 @@ export default function SlashMenu({
     return () => document.removeEventListener("mousedown", onMouseDown);
   }, [onClose]);
 
+  // Smart positioning: flip left if overflows right edge
+  const safeLeft = left + MENU_WIDTH > window.innerWidth - 8
+    ? Math.max(8, window.innerWidth - MENU_WIDTH - 8)
+    : left;
+
   const select = (cmd: Command) => {
     if (cmd.action === "block" && cmd.blockType) {
       if (cmd.blockType === "code") {
-        updateBlock(blockId, {
-          type: "code",
-          content: [{ text: "" }],
-        });
+        updateBlock(blockId, { type: "code", content: [{ text: "" }] });
       } else {
         updateBlock(blockId, { type: cmd.blockType });
       }
       onClose();
     } else if (cmd.action === "ai" && cmd.aiAction) {
       onClose();
-      if (cmd.aiAction === "ask") {
-        onAiAction(blockId, "ask");
-      } else {
-        onAiAction(blockId, cmd.aiAction);
-      }
+      onAiAction(blockId, cmd.aiAction);
     }
   };
 
@@ -215,39 +196,38 @@ export default function SlashMenu({
 
   const aiItems = filtered.filter((c) => c.category === "ai");
   const styleItems = filtered.filter((c) => c.category === "style");
-
   const globalIdx = (cmd: Command) => filtered.indexOf(cmd);
 
   return (
     <div
+      ref={menuRef}
       data-slash-menu
-      style={{ top, left }}
-      className="fixed z-[70] w-72 bg-popover border border-border rounded-xl shadow-xl overflow-hidden"
+      style={{ top, left: safeLeft, width: MENU_WIDTH }}
+      className="fixed z-70 bg-popover border border-border rounded-xl shadow-xl overflow-hidden"
     >
       {/* Filter input */}
-      <div className="flex items-center gap-2 px-3 py-2.5 border-b border-border">
-        <span className="text-foreground/30 font-mono text-sm">/</span>
+      <div className="flex items-center px-3 py-2 border-b border-border">
         <input
           ref={inputRef}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Filter commands…"
-          className="flex-1 bg-transparent text-sm outline-none placeholder:text-foreground/30 text-foreground"
+          placeholder="/Filter..."
+          className="w-full bg-transparent text-sm outline-none placeholder:text-foreground/30 text-foreground"
         />
       </div>
 
       {/* Command list */}
-      <div ref={listRef} className="max-h-80 overflow-y-auto p-1">
+      <div className="max-h-72 overflow-y-auto py-1">
         {filtered.length === 0 && (
-          <p className="px-3 py-4 text-sm text-center text-foreground/30">
+          <p className="px-3 py-3 text-xs text-center text-foreground/30">
             No results
           </p>
         )}
 
         {aiItems.length > 0 && (
           <>
-            <p className="px-2.5 py-1 text-[10px] font-semibold text-foreground/30 uppercase tracking-widest select-none">
+            <p className="px-3 pt-1.5 pb-0.5 text-[10px] font-semibold text-foreground/40 uppercase tracking-widest select-none">
               AI
             </p>
             {aiItems.map((cmd) => (
@@ -264,7 +244,7 @@ export default function SlashMenu({
 
         {styleItems.length > 0 && (
           <>
-            <p className="px-2.5 py-1 text-[10px] font-semibold text-foreground/30 uppercase tracking-widest select-none mt-1">
+            <p className="px-3 pt-2 pb-0.5 text-[10px] font-semibold text-foreground/40 uppercase tracking-widest select-none">
               Style
             </p>
             {styleItems.map((cmd) => (
@@ -300,27 +280,14 @@ function CommandRow({
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       onMouseEnter={onMouseEnter}
-      className={`flex items-center gap-3 w-full px-2.5 py-2 rounded-lg cursor-pointer transition-colors font-[inherit] text-left ${
+      className={`flex items-center gap-2.5 w-full px-3 py-1.5 cursor-pointer transition-colors font-[inherit] text-left ${
         active
           ? "bg-muted text-foreground"
-          : "text-muted-foreground hover:bg-muted/60"
+          : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
       }`}
     >
-      <span
-        className={`shrink-0 w-8 h-8 flex items-center justify-center rounded-lg border border-border ${
-          active ? "bg-background" : "bg-muted/40"
-        }`}
-      >
-        {cmd.icon}
-      </span>
-      <span>
-        <span className="block text-sm font-medium leading-tight">
-          {cmd.label}
-        </span>
-        <span className="block text-xs opacity-50 leading-tight mt-0.5">
-          {cmd.description}
-        </span>
-      </span>
+      <span className="shrink-0 opacity-60">{cmd.icon}</span>
+      <span className="text-sm">{cmd.label}</span>
     </button>
   );
 }

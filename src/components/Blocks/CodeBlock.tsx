@@ -5,6 +5,7 @@ import { type Highlighter, createHighlighter } from "shiki";
 import { useEffect, useRef, useState } from "react";
 
 const LANGUAGES = [
+  "automatic",
   "plaintext",
   "javascript",
   "typescript",
@@ -32,6 +33,34 @@ const LANGUAGES = [
 
 export { LANGUAGES };
 
+export function detectLanguage(code: string): string {
+  if (!code.trim()) return "plaintext";
+  if (/^\s*[\[{]/.test(code) && /[}\]][\s,]*$/.test(code)) return "json";
+  if (
+    /import\s+\S|from\s+['"]|export\s+(default|const|function|class|type|interface)/.test(
+      code,
+    )
+  )
+    return "typescript";
+  if (/const\s+|let\s+|var\s+|function\s+\w|=>\s*\{/.test(code))
+    return "javascript";
+  if (/def\s+\w+\s*\(|import\s+\w+$|class\s+\w+:|\bprint\(/.test(code))
+    return "python";
+  if (/#include|int\s+main\s*\(|printf\s*\(|std::/.test(code)) return "cpp";
+  if (/\bpackage\s+\w|func\s+\w+\s*\(| :=|fmt\./.test(code)) return "go";
+  if (/\bfn\s+\w+|let\s+mut\s|use\s+std::|impl\s+\w/.test(code)) return "rust";
+  if (
+    /\bSELECT\b.*\bFROM\b|\bINSERT\s+INTO\b|\bCREATE\s+TABLE\b/i.test(code)
+  )
+    return "sql";
+  if (/<\?php|\$\w+\s*=/.test(code)) return "php";
+  if (/^<[a-zA-Z]|<!DOCTYPE/m.test(code)) return "xml";
+  if (/^\s*[.#@]\w|:\s*[\w"'].*;/m.test(code)) return "css";
+  if (/^(#!\/|#\s*!\/)/.test(code)) return "bash";
+  if (/^---\s*$|^\s{2,}-\s/m.test(code)) return "yaml";
+  return "plaintext";
+}
+
 // singleton highlighter promise
 let highlighterPromise: Promise<Highlighter> | null = null;
 
@@ -39,7 +68,9 @@ function getHighlighter(): Promise<Highlighter> {
   if (!highlighterPromise) {
     highlighterPromise = createHighlighter({
       themes: ["github-dark", "github-light"],
-      langs: LANGUAGES as Parameters<typeof createHighlighter>[0]["langs"],
+      langs: LANGUAGES.filter((l) => l !== "automatic") as Parameters<
+        typeof createHighlighter
+      >[0]["langs"],
     });
   }
   return highlighterPromise;
@@ -124,10 +155,14 @@ const CodeBlock = ({
       setLines([]);
       return;
     }
+    const effectiveLang =
+      language === "automatic" || !language
+        ? detectLanguage(code)
+        : language;
     setLines(
       tokenize(
         highlighter,
-        language,
+        effectiveLang,
         code,
         isDark ? "github-dark" : "github-light",
       ),

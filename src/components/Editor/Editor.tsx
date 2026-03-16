@@ -28,7 +28,6 @@ export default function Editor() {
   const {
     blocks,
     setSelectedBlock,
-    addBlock,
     insertAfter,
     removeBlock,
     updateBlock,
@@ -128,8 +127,8 @@ export default function Editor() {
             const rect = elem.getBoundingClientRect();
             setSlashMenu({
               blockId: id,
-              top: rect.bottom + 8,
-              left: rect.left,
+              top: rect.bottom + 4,
+              left: rect.left + 88,
             });
             return;
           }
@@ -176,7 +175,7 @@ export default function Editor() {
       if (event.inputType === "insertParagraph") {
         event.preventDefault();
 
-        const newBlock = addBlock({
+        const newBlock = insertAfter(id, {
           type: "p",
           content: [{ text: "" }],
         });
@@ -186,17 +185,7 @@ export default function Editor() {
             `[data-id="${newBlock.id}"]`,
           );
           if (!newElem) return;
-
-          const sel = window.getSelection();
-          if (!sel) return;
-
-          const r = document.createRange();
-          r.setStart(newElem, 0);
-          r.collapse(true);
-
-          sel.removeAllRanges();
-          sel.addRange(r);
-
+          setCaret(newElem, 0);
           setSelectedBlock(newBlock.id);
         });
 
@@ -328,6 +317,30 @@ export default function Editor() {
           });
         }
 
+        // forward delete — delete char at caret position
+        if (event.inputType === "deleteContentForward") {
+          const block = blocks.find((b) => b.id === id);
+          if (!block) return;
+          const totalLen = block.content.reduce(
+            (acc, n) => acc + n.text.length,
+            0,
+          );
+          if (offset >= totalLen) return;
+
+          updateBlock(id, (b) => ({
+            content: deleteRange(b.content, offset, offset + 1),
+          }));
+
+          requestAnimationFrame(() => {
+            const freshElem = document.querySelector<HTMLElement>(
+              `[data-id="${id}"]`,
+            );
+            if (!freshElem) return;
+            setCaret(freshElem, offset);
+          });
+          return;
+        }
+
         return;
       }
     },
@@ -335,7 +348,7 @@ export default function Editor() {
       currentElement,
       blocks,
       updateBlock,
-      addBlock,
+      insertAfter,
       removeBlock,
       setSelectedBlock,
     ],

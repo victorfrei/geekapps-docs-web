@@ -11,7 +11,7 @@ import {
 } from "react";
 import { v4 as uuidv4 } from "uuid";
 
-export type InlineStyle = "bold" | "italic" | "underline" | "strikethrough";
+export type InlineStyle = "bold" | "italic" | "underline" | "strikethrough" | "code";
 
 export type InlineNode = {
   text: string;

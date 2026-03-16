@@ -15,7 +15,7 @@ const CLASSES: Record<HeadingLevel, string> = {
 };
 
 const base =
-  "relative w-full min-h-14 px-22 py-4 cursor-text before:pointer-events-none before:absolute before:inset-0 before:flex before:items-center before:pl-22 before:text-foreground/25 before:font-normal before:transition-opacity before:duration-250";
+  "relative w-full min-h-14 px-22 py-4 flex items-center flex-wrap cursor-text before:pointer-events-none before:absolute before:inset-0 before:flex before:items-center before:pl-22 before:text-foreground/25 before:font-normal before:transition-opacity before:duration-250";
 
 const HeadingBlock = ({
   id,

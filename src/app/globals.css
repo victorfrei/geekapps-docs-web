@@ -127,3 +127,16 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* List block CSS marker — renders ::before from data-marker attribute */
+[data-marker]::before {
+  content: attr(data-marker);
+  position: absolute;
+  left: 5.5rem;
+  top: 1rem;
+  pointer-events: none;
+  user-select: none;
+  font-size: 0.875rem;
+  line-height: 1.625;
+  opacity: 0.5;
+}
