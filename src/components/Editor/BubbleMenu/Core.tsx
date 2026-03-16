@@ -1,36 +1,43 @@
-import { useState, useRef, useEffect } from "react";
-import { useEditor, type InlineStyle } from "@/contexts/EditorManager";
 import {
-  applyStyle,
+  Bold,
+  Check,
+  ChevronDown,
+  Copy,
+  Italic,
+  Link,
+  MoreHorizontal,
+  Strikethrough,
+  Trash2,
+  Underline,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { LANGUAGES } from "@/components/Blocks/CodeBlock";
+import { type InlineStyle, useEditor } from "@/contexts/EditorManager";
+import {
   applyMeta,
+  applyStyle,
   getOffsetWithBreaks,
   selectionHasStyle,
   setCaret,
 } from "../Core/inline";
-import {
-  Bold,
-  Italic,
-  Underline,
-  Strikethrough,
-  Link,
-  MoreHorizontal,
-  Copy,
-  Trash2,
-  Check,
-} from "lucide-react";
-import type { OpenMenu } from "./constants";
-import { VDivider, ToolBtn } from "./primitives";
-import { ImproveBtn } from "./ImproveBtn";
-import { HeadingBtn } from "./HeadingBtn";
 import { ColorBtn } from "./ColorBtn";
-import { LinkPanel } from "./LinkPanel";
 import { ColorPanel } from "./ColorPanel";
+import type { OpenMenu } from "./constants";
+import { HeadingBtn } from "./HeadingBtn";
+import { ImproveBtn } from "./ImproveBtn";
+import { LinkPanel } from "./LinkPanel";
 import { MoreMenu } from "./MoreMenu";
-import { LANGUAGES } from "@/components/Blocks/CodeBlock";
-import { ChevronDown } from "lucide-react";
+import { ToolBtn, VDivider } from "./primitives";
 
 export default function BubbleMenu() {
-  const { selectionRect, updateBlock, selectedBlock, blocks, removeBlock, setSelectionRect } = useEditor();
+  const {
+    selectionRect,
+    updateBlock,
+    selectedBlock,
+    blocks,
+    removeBlock,
+    setSelectionRect,
+  } = useEditor();
 
   const [headingOpen, setHeadingOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<OpenMenu>("none");
@@ -41,6 +48,9 @@ export default function BubbleMenu() {
   const [copied, setCopied] = useState(false);
 
   const rootRef = useRef<HTMLDivElement>(null);
+  // Keep a ref to blocks so the selection effect doesn't re-run during streaming
+  const blocksRef = useRef(blocks);
+  useEffect(() => { blocksRef.current = blocks; }, [blocks]);
   const savedRange = useRef<{ start: number; end: number } | null>(null);
 
   useEffect(() => {
@@ -81,7 +91,7 @@ export default function BubbleMenu() {
       range.endOffset,
     );
     savedRange.current = { start, end };
-    const block = blocks.find((b) => b.id === selectedBlock);
+    const block = blocksRef.current.find((b) => b.id === selectedBlock);
     if (!block) return;
     const styles: InlineStyle[] = [
       "bold",
@@ -93,7 +103,7 @@ export default function BubbleMenu() {
       styles.filter((s) => selectionHasStyle(block.content, start, end, s)),
     );
     setActiveStyles(active);
-  }, [selectionRect, selectedBlock, blocks]);
+  }, [selectionRect, selectedBlock]);
 
   if (!selectionRect) return null;
 
@@ -193,11 +203,19 @@ export default function BubbleMenu() {
     };
 
     return (
-      <div ref={rootRef} data-bubble-menu style={{ top, left }} className="fixed z-50">
+      <div
+        ref={rootRef}
+        data-bubble-menu
+        style={{ top, left }}
+        className="fixed z-50"
+      >
         <div className="relative flex items-center gap-0.5 px-1.5 rounded-full shadow-lg bg-background border border-border">
           {/* language picker */}
           <button
-            onMouseDown={(e) => { e.preventDefault(); setOpenMenu((p) => p === "lang" ? "none" : "lang"); }}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              setOpenMenu((p) => (p === "lang" ? "none" : "lang"));
+            }}
             className="flex items-center gap-1 px-2 h-8 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
           >
             {currentLang}
@@ -205,7 +223,11 @@ export default function BubbleMenu() {
           </button>
           <VDivider />
           <ToolBtn onClick={handleCopy}>
-            {copied ? <Check size={16} className="text-green-400" /> : <Copy size={16} />}
+            {copied ? (
+              <Check size={16} className="text-green-400" />
+            ) : (
+              <Copy size={16} />
+            )}
           </ToolBtn>
           <VDivider />
           <ToolBtn onClick={handleDelete}>
@@ -219,7 +241,8 @@ export default function BubbleMenu() {
                 key={lang}
                 onMouseDown={(e) => {
                   e.preventDefault();
-                  if (selectedBlock) updateBlock(selectedBlock, { language: lang });
+                  if (selectedBlock)
+                    updateBlock(selectedBlock, { language: lang });
                   setOpenMenu("none");
                 }}
                 className={`w-full text-left px-3 py-1.5 rounded-lg text-xs cursor-pointer transition-colors font-[inherit]
@@ -235,7 +258,12 @@ export default function BubbleMenu() {
   }
 
   return (
-    <div ref={rootRef} data-bubble-menu style={{ top, left }} className="fixed z-50">
+    <div
+      ref={rootRef}
+      data-bubble-menu
+      style={{ top, left }}
+      className="fixed z-50"
+    >
       <div className="flex items-center gap-0.5 px-1.5 rounded-full shadow-lg bg-background border border-border">
         <ImproveBtn
           active={openMenu === "improve"}
@@ -244,9 +272,7 @@ export default function BubbleMenu() {
         />
         <VDivider />
         <HeadingBtn
-          blockType={
-            blocks.find((b) => b.id === selectedBlock)?.type ?? "p"
-          }
+          blockType={blocks.find((b) => b.id === selectedBlock)?.type ?? "p"}
           open={headingOpen}
           onToggle={() => {
             setHeadingOpen((v) => !v);

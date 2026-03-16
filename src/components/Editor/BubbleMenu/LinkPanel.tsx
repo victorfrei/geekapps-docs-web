@@ -1,5 +1,5 @@
-import { Link, CornerDownLeft, ExternalLink, Trash2 } from "lucide-react";
-import { VDivider, ToolBtn } from "./primitives";
+import { CornerDownLeft, ExternalLink, Link, Trash2 } from "lucide-react";
+import { ToolBtn, VDivider } from "./primitives";
 
 export function LinkPanel({
   linkVal,

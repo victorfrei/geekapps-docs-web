@@ -68,6 +68,8 @@ export function insertText(
   offset: number,
   text: string,
 ): InlineNode[] {
+  if (nodes.length === 0) return mergeNodes([{ text }]);
+
   const { index, localOffset } = findNodeAtOffset(nodes, offset);
 
   const node = nodes[index];
@@ -263,7 +265,7 @@ export function deleteBackward(
     acc = end;
   }
 
-  return mergeNodes(result);
+  return mergeNodes(result.length ? result : [{ text: "" }]);
 }
 
 export function setCaret(elem: HTMLElement, targetOffset: number) {

@@ -23,7 +23,8 @@
       "Bash(node -e \"const b = require\\(''@tiptap/extension-bubble-menu''\\); console.log\\(Object.keys\\(b\\)\\)\")",
       "Bash(node -e \"const b = require\\(''@tiptap/extension-floating-menu''\\); console.log\\(Object.keys\\(b\\)\\)\")",
       "WebFetch(domain:template.tiptap.dev)",
-      "WebFetch(domain:tiptap.dev)"
+      "WebFetch(domain:tiptap.dev)",
+      "Bash(bunx biome:*)"
     ]
   }
 }

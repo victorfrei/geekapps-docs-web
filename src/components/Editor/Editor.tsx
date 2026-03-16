@@ -1,10 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useEditor } from "@/contexts/EditorManager";
-import EditorBuilder from "./EditorBuilder";
 import BubbleMenu from "./BubbleMenu";
-import HandleMenu from "./HandleMenu";
 import {
   deleteBackward,
   deleteRange,
@@ -12,6 +10,16 @@ import {
   insertText,
   setCaret,
 } from "./Core/inline";
+import EditorBuilder from "./EditorBuilder";
+import HandleMenu from "./HandleMenu";
+import { AiMenu } from "./HandleMenu/AiMenu";
+import SlashMenu from "./SlashMenu";
+
+type OverlayState = {
+  blockId: string;
+  top: number;
+  left: number;
+} | null;
 
 export default function Editor() {
   const editorRef = useRef<HTMLDivElement | null>(null);
@@ -24,19 +32,21 @@ export default function Editor() {
     setSelectionRect,
   } = useEditor();
 
-  const currentElement = () => {
+  const [slashMenu, setSlashMenu] = useState<OverlayState>(null);
+  const [aiMenu, setAiMenu] = useState<OverlayState>(null);
+
+  const currentElement = useCallback(() => {
     const selection = window.getSelection();
     if (!selection?.anchorNode) return;
 
     const node = selection.anchorNode;
-
     const element =
       node.nodeType === Node.TEXT_NODE
         ? node.parentElement
         : (node as HTMLElement);
 
     return element?.closest<HTMLElement>("[data-id]");
-  };
+  }, []);
 
   useEffect(() => {
     const handleSelectionChange = () => {
@@ -64,6 +74,13 @@ export default function Editor() {
     document.addEventListener("selectionchange", handleSelectionChange);
     return () =>
       document.removeEventListener("selectionchange", handleSelectionChange);
+  }, [currentElement, setSelectedBlock, setSelectionRect]);
+
+  const openAiMenu = useCallback((blockId: string) => {
+    const el = document.querySelector<HTMLElement>(`[data-id="${blockId}"]`);
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    setAiMenu({ blockId, top: rect.bottom + 8, left: rect.left });
   }, []);
 
   const handleBeforeInput = useCallback(
@@ -98,10 +115,28 @@ export default function Editor() {
       if (event.inputType === "insertText" && event.data) {
         event.preventDefault();
 
-        const nextOffset = offset + event.data.length;
+        // Detect "/" on empty block → open slash menu
+        if (event.data === "/") {
+          const block = blocks.find((b) => b.id === id);
+          const isEmpty =
+            !block?.content[0]?.text ||
+            block.content.every((n) => n.text === "");
+          if (isEmpty) {
+            const rect = elem.getBoundingClientRect();
+            setSlashMenu({
+              blockId: id,
+              top: rect.bottom + 8,
+              left: rect.left,
+            });
+            return;
+          }
+        }
+
+        const data = event.data;
+        const nextOffset = offset + data.length;
 
         updateBlock(id, (block) => ({
-          content: insertText(block.content, offset, event.data!),
+          content: insertText(block.content, offset, data),
         }));
 
         requestAnimationFrame(() => {
@@ -128,10 +163,7 @@ export default function Editor() {
             `[data-id="${id}"]`,
           );
           if (!freshElem) return;
-
-          // Conta os <br> para achar o nó correto após o break
-          const nextOffset = offset + 1;
-          setCaret(freshElem, nextOffset);
+          setCaret(freshElem, offset + 1);
         });
 
         return;
@@ -168,14 +200,14 @@ export default function Editor() {
         return;
       }
 
-      // backspace/delete — apaga seleção se houver, senão apaga um char
+      // backspace/delete
       if (
         event.inputType === "deleteContentBackward" ||
         event.inputType === "deleteContentForward"
       ) {
         event.preventDefault();
 
-        // seleção não colapsada — apaga o intervalo selecionado
+        // non-collapsed selection — delete range
         if (!range.collapsed) {
           const endOffset = getOffsetWithBreaks(
             elem,
@@ -198,7 +230,7 @@ export default function Editor() {
           return;
         }
 
-        // bloco vazio — foca no bloco anterior antes de remover
+        // empty block — focus previous before removing
         if ((elem.textContent ?? "") === "") {
           const currentIndex = blocks.findIndex((b) => b.id === id);
           const prevBlock = blocks[currentIndex - 1];
@@ -220,7 +252,7 @@ export default function Editor() {
           return;
         }
 
-        // backspace normal — apaga um char antes
+        // normal backspace — delete one char before caret
         if (event.inputType === "deleteContentBackward") {
           const nextOffset = Math.max(0, offset - 1);
 
@@ -240,7 +272,14 @@ export default function Editor() {
         return;
       }
     },
-    [updateBlock, addBlock, removeBlock, setSelectedBlock, currentElement],
+    [
+      currentElement,
+      blocks,
+      updateBlock,
+      addBlock,
+      removeBlock,
+      setSelectedBlock,
+    ],
   );
 
   useEffect(() => {
@@ -251,7 +290,7 @@ export default function Editor() {
     return () => elem.removeEventListener("beforeinput", handleBeforeInput);
   }, [handleBeforeInput]);
 
-  // quando o editor ficar sem blocos e um novo for criado automaticamente, foca nele
+  // When editor has exactly one fresh empty block, focus it
   useEffect(() => {
     if (blocks.length !== 1) return;
     const block = blocks[0];
@@ -266,7 +305,7 @@ export default function Editor() {
       setCaret(newElem, 0);
       setSelectedBlock(block.id);
     });
-  }, [blocks]);
+  }, [blocks, setSelectedBlock]);
 
   return (
     <div className="w-full h-full">
@@ -279,7 +318,31 @@ export default function Editor() {
         <EditorBuilder />
       </div>
       <BubbleMenu />
-      <HandleMenu />
+      <HandleMenu onAskAi={openAiMenu} />
+      {slashMenu && (
+        <SlashMenu
+          blockId={slashMenu.blockId}
+          top={slashMenu.top}
+          left={slashMenu.left}
+          onClose={() => setSlashMenu(null)}
+          onAiAction={(blockId, aiAction) => {
+            setSlashMenu(null);
+            if (aiAction === "ask") {
+              openAiMenu(blockId);
+            } else {
+              openAiMenu(blockId);
+            }
+          }}
+        />
+      )}
+      {aiMenu && (
+        <AiMenu
+          blockId={aiMenu.blockId}
+          top={aiMenu.top}
+          left={aiMenu.left}
+          onClose={() => setAiMenu(null)}
+        />
+      )}
     </div>
   );
 }

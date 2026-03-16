@@ -197,7 +197,7 @@ const CodeBlock = ({
       data-id={id}
       contentEditable={false}
       onMouseDown={showBubble}
-      className="relative w-full font-mono text-sm rounded-2xl overflow-clip"
+      className="relative w-full min-h-14 px-8 font-mono text-sm rounded-2xl overflow-clip"
     >
       {/* stacked: highlight layer behind, textarea on top */}
       <div className="relative">

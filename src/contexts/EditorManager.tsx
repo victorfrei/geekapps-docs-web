@@ -43,12 +43,12 @@ export type EditorBlock = {
   id: string;
   type: BlockType;
   content: InlineNode[];
-  // for link blocks
   href?: string;
-  // for list items — each item is a separate block; this tracks display index
   listIndex?: number;
-  // for code blocks
   language?: string;
+  // block-level color overrides
+  textColor?: string;
+  bgColor?: string;
 };
 
 type EditorContextType = {
@@ -56,6 +56,7 @@ type EditorContextType = {
   setSelectedBlock: Dispatch<SetStateAction<string | null>>;
   blocks: EditorBlock[];
   addBlock: (data: Omit<EditorBlock, "id">) => EditorBlock;
+  insertAfter: (afterId: string, data: Omit<EditorBlock, "id">) => EditorBlock;
   removeBlock: (id: string) => void;
   updateBlock: (
     id: string,
@@ -83,6 +84,19 @@ const EditorManagerProvider = ({ children }: { children: React.ReactNode }) => {
     const id = uuidv4();
     const newBlock = { ...data, id };
     setBlocks((old) => [...old, newBlock]);
+    return newBlock;
+  };
+
+  const insertAfter = (afterId: string, data: Omit<EditorBlock, "id">) => {
+    const id = uuidv4();
+    const newBlock = { ...data, id };
+    setBlocks((old) => {
+      const idx = old.findIndex((b) => b.id === afterId);
+      if (idx === -1) return [...old, newBlock];
+      const next = [...old];
+      next.splice(idx + 1, 0, newBlock);
+      return next;
+    });
     return newBlock;
   };
 
@@ -125,6 +139,7 @@ const EditorManagerProvider = ({ children }: { children: React.ReactNode }) => {
         setSelectedBlock,
         blocks,
         addBlock,
+        insertAfter,
         removeBlock,
         updateBlock,
         moveBlock,

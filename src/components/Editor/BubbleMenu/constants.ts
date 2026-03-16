@@ -12,19 +12,20 @@ export const HEADING_OPTIONS: { label: string; type: BlockType }[] = [
   { label: "Numbered List", type: "numbered-list" },
 ];
 
-export const IMPROVE_ITEMS: ({ label: string; hasSubmenu?: boolean } | null)[] = [
-  { label: "Adjust tone", hasSubmenu: true },
-  { label: "Fix spelling & grammar" },
-  { label: "Extend text" },
-  { label: "Reduce text" },
-  { label: "Simplify text" },
-  { label: "Emojify" },
-  null,
-  { label: "Ask AI" },
-  { label: "Complete sentence" },
-  { label: "Summarize" },
-  { label: "Translate", hasSubmenu: true },
-];
+export const IMPROVE_ITEMS: ({ label: string; hasSubmenu?: boolean } | null)[] =
+  [
+    { label: "Adjust tone", hasSubmenu: true },
+    { label: "Fix spelling & grammar" },
+    { label: "Extend text" },
+    { label: "Reduce text" },
+    { label: "Simplify text" },
+    { label: "Emojify" },
+    null,
+    { label: "Ask AI" },
+    { label: "Complete sentence" },
+    { label: "Summarize" },
+    { label: "Translate", hasSubmenu: true },
+  ];
 
 export const TONE_OPTIONS = [
   "Academic",

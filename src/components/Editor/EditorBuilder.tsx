@@ -8,7 +8,10 @@ import ListBlock from "../Blocks/ListBlock";
 import QuoteBlock from "../Blocks/QuoteBlock";
 import TextBlock from "../Blocks/TextBlock";
 
-function renderBlock(block: ReturnType<typeof useEditor>["blocks"][number], numberedIndex: number) {
+function renderBlock(
+  block: ReturnType<typeof useEditor>["blocks"][number],
+  numberedIndex: number,
+) {
   if (block.type === "p") {
     return <TextBlock key={block.id} id={block.id} content={block.content} />;
   }
@@ -80,14 +83,21 @@ export default function EditorBuilder() {
   let numberedIndex = -1;
 
   return (
-    <div className="flex flex-col justify-start items-start max-w-2xl pt-40 pb-80 font-dm-sans gap-4 caret-blue-500 mx-auto">
+    <div className="flex flex-col justify-start items-start max-w-6xl pt-40 pb-80 font-dm-sans gap-4 caret-blue-500 mx-auto">
       {blocks.map((block) => {
         if (block.type !== "numbered-list") numberedIndex = -1;
         if (block.type === "numbered-list") numberedIndex += 1;
         const currentIndex = numberedIndex;
 
         return (
-          <div key={block.id} className="w-full">
+          <div
+            key={block.id}
+            className="w-full rounded-lg transition-colors"
+            style={{
+              color: block.textColor || undefined,
+              backgroundColor: block.bgColor || undefined,
+            }}
+          >
             {renderBlock(block, currentIndex)}
           </div>
         );

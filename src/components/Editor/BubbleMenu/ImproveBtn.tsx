@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { Sparkles } from "lucide-react";
+import { useState } from "react";
 import { IMPROVE_ITEMS, TONE_OPTIONS, TRANSLATE_LANGS } from "./constants";
 import { HDivider, MItem } from "./primitives";
 

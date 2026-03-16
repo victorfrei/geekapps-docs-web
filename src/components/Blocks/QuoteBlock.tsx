@@ -20,9 +20,9 @@ const QuoteBlock = ({ id, content }: { id: string; content: InlineNode[] }) => {
     <blockquote
       ref={ref}
       data-id={id}
-      className={`relative w-full cursor-text pl-4 border-l-2 border-foreground/30 italic text-foreground/70 py-0.5
-        before:pointer-events-none before:absolute before:top-0 before:left-4 before:w-full
-        before:py-0.5 before:text-foreground/30 before:not-italic before:transition-opacity before:duration-250
+      className={`relative w-full min-h-14 cursor-text px-8 pl-12 border-l-2 border-foreground/30 italic text-foreground/70 py-4
+        before:pointer-events-none before:absolute before:inset-0 before:flex before:items-center before:pl-12
+        before:text-foreground/30 before:not-italic before:transition-opacity before:duration-250
         before:content-["Quote…"]
         ${selectedBlock === id && isEmpty ? "before:opacity-100" : "before:opacity-0"}
       `}

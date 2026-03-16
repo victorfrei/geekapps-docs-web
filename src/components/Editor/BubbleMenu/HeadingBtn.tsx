@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
+import type { BlockType } from "@/contexts/EditorManager";
 import { HEADING_OPTIONS } from "./constants";
 import { MItem } from "./primitives";
-import type { BlockType } from "@/contexts/EditorManager";
 
 export function HeadingBtn({
   blockType,

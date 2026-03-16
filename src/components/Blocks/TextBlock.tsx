@@ -19,14 +19,21 @@ const TextBlock = ({ id, content }: { id: string; content: InlineNode[] }) => {
     <p
       ref={ref}
       data-id={id}
-      className={`relative w-full py-0.5 cursor-text
-    before:pointer-events-none before:absolute before:top-0 before:left-0 before:w-full
-    before:py-0.5 before:text-foreground/30 before:transition-opacity before:duration-250
+      className={`relative w-full min-h-14 py-4 px-22 cursor-text
+    before:pointer-events-none before:absolute before:inset-0 before:flex before:items-center
+    before:text-foreground/30 before:transition-opacity before:translate-x-23 before:duration-250
     ${
       selectedBlock === id && !content[0]?.text
         ? `before:content-["Write,_type_'/'_for_commands…"] before:opacity-100`
-        : `before:content-["Write,_type_'/'_for_commands…"] before:opacity-0`
-    }`}
+        : ``
+    }
+    ${
+      !content[0]?.text && selectedBlock !== id
+        ? `hover:before:content-["Click_to_interact"] hover:before:opacity-100`
+        : ``
+    }
+    
+    `}
     />
   );
 };

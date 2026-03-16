@@ -41,9 +41,18 @@ export function ColorDot({
       onClick={onClick}
       className={`w-6 h-6 rounded-full cursor-pointer flex items-center justify-center box-border transition-all relative overflow-hidden
         ${selected ? "ring-2 ring-foreground ring-offset-1 ring-offset-popover" : "hover:ring-1 hover:ring-muted-foreground"}`}
-      style={{ background: textLabel ? "transparent" : isEmpty ? "var(--muted)" : color, border: "none" }}
+      style={{
+        background: textLabel
+          ? "transparent"
+          : isEmpty
+            ? "var(--muted)"
+            : color,
+        border: "none",
+      }}
     >
-      {isEmpty && <div className="absolute w-[150%] h-px bg-muted-foreground/40 rotate-[-45deg] rounded-sm" />}
+      {isEmpty && (
+        <div className="absolute w-[150%] h-px bg-muted-foreground/40 rotate-[-45deg] rounded-sm" />
+      )}
       {textLabel && !isEmpty && (
         <span className="text-xs font-bold" style={{ color }}>
           A

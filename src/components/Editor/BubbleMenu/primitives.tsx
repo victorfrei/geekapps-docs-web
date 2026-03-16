@@ -21,7 +21,10 @@ export function ToolBtn({
 }) {
   return (
     <button
-      onMouseDown={(e) => { e.preventDefault(); onMouseDown?.(e); }}
+      onMouseDown={(e) => {
+        e.preventDefault();
+        onMouseDown?.(e);
+      }}
       onClick={onClick}
       className={`flex items-center justify-center w-8 h-8 rounded-lg border-none shrink-0 cursor-pointer transition-colors
         ${active ? "bg-muted text-foreground" : "bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground"}`}

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { TEXT_COLORS, HIGHLIGHT_COLORS, RECENTLY_USED } from "./constants";
 import { ColorDot } from "./ColorBtn";
+import { HIGHLIGHT_COLORS, RECENTLY_USED, TEXT_COLORS } from "./constants";
 
 export function ColorPanel({
   textColor,
@@ -22,7 +22,13 @@ export function ColorPanel({
       </p>
       <div className="flex gap-1.5 mb-3.5">
         {RECENTLY_USED.map((c) => (
-          <ColorDot key={c} color={c} textLabel selected={textColor === c} onClick={() => setTextColor(c)} />
+          <ColorDot
+            key={c}
+            color={c}
+            textLabel
+            selected={textColor === c}
+            onClick={() => setTextColor(c)}
+          />
         ))}
       </div>
       <div className="flex gap-1 mb-3 bg-muted rounded-xl p-1">
@@ -45,7 +51,9 @@ export function ColorPanel({
             color={c}
             textLabel={colorTab === "text"}
             selected={colorTab === "text" ? textColor === c : highlight === c}
-            onClick={() => (colorTab === "text" ? setTextColor(c) : setHighlight(c))}
+            onClick={() =>
+              colorTab === "text" ? setTextColor(c) : setHighlight(c)
+            }
           />
         ))}
       </div>
