@@ -85,7 +85,7 @@ const CodeBlock = ({
 }) => {
   const {
     updateBlock,
-    addBlock,
+    insertAfter,
     removeBlock,
     blocks,
     setSelectedBlock,
@@ -185,25 +185,24 @@ const CodeBlock = ({
     // Shift+Enter → new block below
     if (e.key === "Enter" && e.shiftKey) {
       e.preventDefault();
-      addBlock({ type: "p", content: [{ text: "" }] });
+      insertAfter(id, { type: "p", content: [{ text: "" }] });
     }
     // plain Enter: default textarea behaviour (inserts \n naturally)
   };
 
   return (
-    // contentEditable=false isolates from the parent editor div
     <div
       ref={blockRef}
       data-id={id}
       contentEditable={false}
       onMouseDown={showBubble}
-      className="relative w-full min-h-14 px-8 font-mono text-sm rounded-2xl overflow-clip"
+      className="relative w-full min-h-14 px-22 font-mono text-sm rounded-2xl overflow-clip"
     >
       {/* stacked: highlight layer behind, textarea on top */}
       <div className="relative">
         <pre
           aria-hidden
-          className="pointer-events-none select-none m-0 w-full bg-gray-100 dark:bg-gray-100/5"
+          className="pointer-events-none select-none m-0 w-full bg-gray-100 dark:bg-gray-100/5 rounded-2xl"
         >
           <code className="block whitespace-pre-wrap" style={AREA_STYLE}>
             {lines.length === 0 && "\n"}
@@ -241,7 +240,7 @@ const CodeBlock = ({
           spellCheck={false}
           rows={1}
           placeholder="// write code here…"
-          className="absolute w-full inset-0 bg-transparent caret-blue-400 resize-none outline-none! border-0! ring-0! whitespace-pre-wrap placeholder:text-white/25 overflow-hidden"
+          className="absolute w-full inset-0 bg-transparent caret-blue-400 rounded-2xl resize-none outline-none! border-0! ring-0! whitespace-pre-wrap placeholder:text-white/25 overflow-hidden"
           style={{ ...AREA_STYLE, color: "transparent" }}
         />
       </div>

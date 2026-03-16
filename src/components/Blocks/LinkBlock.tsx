@@ -29,9 +29,9 @@ const LinkBlock = ({
       ref={ref}
       data-id={id}
       title={href}
-      className={`relative w-full min-h-14 cursor-text px-8 py-4
+      className={`relative w-full min-h-14 cursor-text px-22 py-4
         text-blue-400 underline underline-offset-2 decoration-blue-400/50
-        before:pointer-events-none before:absolute before:inset-0 before:flex before:items-center
+        before:pointer-events-none before:absolute before:inset-0 before:flex before:items-center before:pl-22
         before:text-foreground/30 before:no-underline before:transition-opacity before:duration-250
         before:content-["Link_text…"]
         ${selectedBlock === id && isEmpty ? "before:opacity-100" : "before:opacity-0"}

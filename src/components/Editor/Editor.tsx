@@ -8,8 +8,10 @@ import {
   deleteRange,
   getOffsetWithBreaks,
   insertText,
+  mergeNodes,
   setCaret,
 } from "./Core/inline";
+import { parsePastedHTML, parsePastedText } from "./Core/parsePaste";
 import EditorBuilder from "./EditorBuilder";
 import HandleMenu from "./HandleMenu";
 import { AiMenu } from "./HandleMenu/AiMenu";
@@ -27,6 +29,7 @@ export default function Editor() {
     blocks,
     setSelectedBlock,
     addBlock,
+    insertAfter,
     removeBlock,
     updateBlock,
     setSelectionRect,
@@ -207,24 +210,80 @@ export default function Editor() {
       ) {
         event.preventDefault();
 
-        // non-collapsed selection — delete range
+        // non-collapsed selection — delete range (single or multi-block)
         if (!range.collapsed) {
-          const endOffset = getOffsetWithBreaks(
-            elem,
+          const startBlockElem = (
+            range.startContainer.nodeType === Node.ELEMENT_NODE
+              ? (range.startContainer as Element)
+              : range.startContainer.parentElement
+          )?.closest<HTMLElement>("[data-id]");
+
+          const endBlockElem = (
+            range.endContainer.nodeType === Node.ELEMENT_NODE
+              ? (range.endContainer as Element)
+              : range.endContainer.parentElement
+          )?.closest<HTMLElement>("[data-id]");
+
+          if (!startBlockElem || !endBlockElem) return;
+
+          const startOff = getOffsetWithBreaks(
+            startBlockElem,
+            range.startContainer,
+            range.startOffset,
+          );
+          const endOff = getOffsetWithBreaks(
+            endBlockElem,
             range.endContainer,
             range.endOffset,
           );
+          const startId = startBlockElem.dataset.id;
+          if (!startId) return;
 
-          updateBlock(id, (block) => ({
-            content: deleteRange(block.content, offset, endOffset),
-          }));
+          if (startBlockElem === endBlockElem) {
+            // Same block
+            updateBlock(startId, (block) => ({
+              content: deleteRange(block.content, startOff, endOff),
+            }));
+            requestAnimationFrame(() => {
+              const freshElem = document.querySelector<HTMLElement>(
+                `[data-id="${startId}"]`,
+              );
+              if (!freshElem) return;
+              setCaret(freshElem, startOff);
+            });
+            return;
+          }
+
+          // Multi-block: keep head of start block + tail of end block, remove in-between
+          const endId = endBlockElem.dataset.id;
+          if (!endId) return;
+          const startBlock = blocks.find((b) => b.id === startId);
+          const endBlock = blocks.find((b) => b.id === endId);
+          const startIndex = blocks.findIndex((b) => b.id === startId);
+          const endIndex = blocks.findIndex((b) => b.id === endId);
+          if (!startBlock || !endBlock || startIndex === -1 || endIndex === -1)
+            return;
+
+          const head = deleteRange(
+            startBlock.content,
+            startOff,
+            Number.MAX_SAFE_INTEGER,
+          );
+          const tail = deleteRange(endBlock.content, 0, endOff);
+          const merged = mergeNodes([...head, ...tail]);
+
+          updateBlock(startId, { content: merged });
+          for (let i = startIndex + 1; i <= endIndex; i++) {
+            removeBlock(blocks[i].id);
+          }
 
           requestAnimationFrame(() => {
             const freshElem = document.querySelector<HTMLElement>(
-              `[data-id="${id}"]`,
+              `[data-id="${startId}"]`,
             );
             if (!freshElem) return;
-            setCaret(freshElem, offset);
+            setCaret(freshElem, startOff);
+            setSelectedBlock(startId);
           });
 
           return;
@@ -282,13 +341,75 @@ export default function Editor() {
     ],
   );
 
+  const handlePaste = useCallback(
+    (event: ClipboardEvent) => {
+      if (
+        event.target instanceof HTMLTextAreaElement ||
+        event.target instanceof HTMLInputElement
+      )
+        return;
+
+      event.preventDefault();
+
+      const elem = currentElement();
+      const id = elem?.dataset.id;
+      if (!id) return;
+
+      const html = event.clipboardData?.getData("text/html") ?? "";
+      const text = event.clipboardData?.getData("text/plain") ?? "";
+
+      const pastedBlocks = html ? parsePastedHTML(html) : parsePastedText(text);
+      if (pastedBlocks.length === 0) return;
+
+      // If the current block is an empty paragraph, replace it with the first
+      // pasted block; otherwise insert everything after the current block.
+      const currentBlock = blocks.find((b) => b.id === id);
+      const isEmptyP =
+        currentBlock?.type === "p" &&
+        currentBlock.content.every((n) => !n.text);
+
+      let afterId = id;
+      const [first, ...rest] = pastedBlocks;
+
+      if (isEmptyP) {
+        updateBlock(id, first);
+      } else {
+        const inserted = insertAfter(id, first);
+        afterId = inserted.id;
+      }
+
+      let lastId = afterId;
+      for (const blockData of rest) {
+        const inserted = insertAfter(afterId, blockData);
+        afterId = inserted.id;
+        lastId = inserted.id;
+      }
+
+      const focusId = isEmptyP && pastedBlocks.length === 1 ? id : lastId;
+      requestAnimationFrame(() => {
+        const focusElem = document.querySelector<HTMLElement>(
+          `[data-id="${focusId}"]`,
+        );
+        if (!focusElem) return;
+        const len = focusElem.textContent?.length ?? 0;
+        setCaret(focusElem, len);
+        setSelectedBlock(focusId);
+      });
+    },
+    [currentElement, blocks, updateBlock, insertAfter, setSelectedBlock],
+  );
+
   useEffect(() => {
     const elem = editorRef.current;
     if (!elem) return;
 
     elem.addEventListener("beforeinput", handleBeforeInput);
-    return () => elem.removeEventListener("beforeinput", handleBeforeInput);
-  }, [handleBeforeInput]);
+    elem.addEventListener("paste", handlePaste);
+    return () => {
+      elem.removeEventListener("beforeinput", handleBeforeInput);
+      elem.removeEventListener("paste", handlePaste);
+    };
+  }, [handleBeforeInput, handlePaste]);
 
   // When editor has exactly one fresh empty block, focus it
   useEffect(() => {

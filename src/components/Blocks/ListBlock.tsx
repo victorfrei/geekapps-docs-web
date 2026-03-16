@@ -27,7 +27,7 @@ const ListBlock = ({
   }, [content]);
 
   return (
-    <div className="flex items-center gap-2 w-full px-8">
+    <div className="flex items-center gap-2 w-full px-22">
       <span className="shrink-0 select-none text-foreground/50 text-sm leading-6">
         {ordered ? `${(index ?? 0) + 1}.` : "•"}
       </span>
