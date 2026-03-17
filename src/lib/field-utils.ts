@@ -150,7 +150,8 @@ function fieldValueToJs(field: Field): unknown {
 }
 
 export function fieldsToJson(fields: Field[]): string {
-  const isArrayRoot = fields.length > 0 && fields.every((f) => /^\d+$/.test(f.key));
+  const isArrayRoot =
+    fields.length > 0 && fields.every((f) => /^\d+$/.test(f.key));
   if (isArrayRoot) {
     return JSON.stringify(
       fields.map((f) => fieldValueToJs(f)),

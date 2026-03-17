@@ -13,7 +13,7 @@ import {
   Wand2,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useEditor } from "@/contexts/EditorManager";
 
 type ActionKind = "edit" | "generate";
@@ -93,9 +93,23 @@ export function AiMenu({ blockId, top, left, onClose }: Props) {
   const [customPrompt, setCustomPrompt] = useState("");
   const [pendingAction, setPendingAction] = useState<ActionKind | null>(null);
   const pendingActionRef = useRef<ActionKind>("edit");
-  // For generate actions: id of the block being streamed into
   const targetBlockIdRef = useRef<string>(blockId);
   const inputRef = useRef<HTMLInputElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ top, left });
+
+  useLayoutEffect(() => {
+    const el = menuRef.current;
+    if (!el) return;
+    const h = el.offsetHeight;
+    const w = el.offsetWidth;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    setPos({
+      top: Math.max(8, Math.min(top, vh - h - 8)),
+      left: Math.max(8, Math.min(left, vw - w - 8)),
+    });
+  }, [top, left]);
 
   const blockContent = block?.content.map((n) => n.text).join("") ?? "";
 
@@ -170,9 +184,10 @@ export function AiMenu({ blockId, top, left, onClose }: Props) {
 
   return (
     <div
+      ref={menuRef}
       data-ai-menu
       role="menu"
-      style={{ top, left: Math.min(left, window.innerWidth - 264) }}
+      style={{ top: pos.top, left: pos.left }}
       className="fixed z-70 w-64 bg-popover border border-border rounded-xl shadow-xl overflow-hidden"
     >
       {/* Custom prompt input */}

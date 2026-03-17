@@ -1,17 +1,22 @@
 "use client";
 
 import {
+  type CSSProperties,
   createContext,
+  type Dispatch,
+  type SetStateAction,
   useContext,
   useEffect,
   useState,
-  type CSSProperties,
-  type Dispatch,
-  type SetStateAction,
 } from "react";
 import { v4 as uuidv4 } from "uuid";
 
-export type InlineStyle = "bold" | "italic" | "underline" | "strikethrough" | "code";
+export type InlineStyle =
+  | "bold"
+  | "italic"
+  | "underline"
+  | "strikethrough"
+  | "code";
 
 export type InlineNode = {
   text: string;
@@ -32,21 +37,20 @@ export type BlockType =
   | "h1"
   | "h2"
   | "h3"
-  | "h4"
   | "quote"
   | "code"
   | "link"
   | "numbered-list"
-  | "bullet-list";
+  | "bullet-list"
+  | "hr";
 
 export type EditorBlock = {
   id: string;
   type: BlockType;
   content: InlineNode[];
+  items?: InlineNode[][];
   href?: string;
-  listIndex?: number;
   language?: string;
-  // block-level color overrides
   textColor?: string;
   bgColor?: string;
 };

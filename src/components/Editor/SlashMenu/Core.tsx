@@ -128,7 +128,7 @@ export default function SlashMenu({
   onClose,
   onAiAction,
 }: Props) {
-  const { updateBlock } = useEditor();
+  const { updateBlock, blocks } = useEditor();
   const [filter, setFilter] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
   const prevFilterRef = useRef(filter);
@@ -138,8 +138,7 @@ export default function SlashMenu({
   const MENU_WIDTH = 240;
 
   const filtered = COMMANDS.filter(
-    (c) =>
-      !filter || c.label.toLowerCase().includes(filter.toLowerCase()),
+    (c) => !filter || c.label.toLowerCase().includes(filter.toLowerCase()),
   );
 
   if (prevFilterRef.current !== filter) {
@@ -160,14 +159,24 @@ export default function SlashMenu({
   }, [onClose]);
 
   // Smart positioning: flip left if overflows right edge
-  const safeLeft = left + MENU_WIDTH > window.innerWidth - 8
-    ? Math.max(8, window.innerWidth - MENU_WIDTH - 8)
-    : left;
+  const safeLeft =
+    left + MENU_WIDTH > window.innerWidth - 8
+      ? Math.max(8, window.innerWidth - MENU_WIDTH - 8)
+      : left;
 
   const select = (cmd: Command) => {
     if (cmd.action === "block" && cmd.blockType) {
       if (cmd.blockType === "code") {
         updateBlock(blockId, { type: "code", content: [{ text: "" }] });
+      } else if (
+        cmd.blockType === "bullet-list" ||
+        cmd.blockType === "numbered-list"
+      ) {
+        const block = blocks.find((b) => b.id === blockId);
+        updateBlock(blockId, {
+          type: cmd.blockType,
+          items: [[...(block?.content ?? [{ text: "" }])]],
+        });
       } else {
         updateBlock(blockId, { type: cmd.blockType });
       }

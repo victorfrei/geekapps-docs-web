@@ -8,7 +8,11 @@ function key(orgId: string, projectId: string) {
   return `${PREFIX}${orgId}:${projectId}`;
 }
 
-export function saveProject(orgId: string, projectId: string, project: Project): void {
+export function saveProject(
+  orgId: string,
+  projectId: string,
+  project: Project,
+): void {
   try {
     localStorage.setItem(key(orgId, projectId), JSON.stringify(project));
   } catch {

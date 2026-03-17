@@ -133,9 +133,7 @@ function buildRoute(opts: {
   responseBody: string;
   sectionId?: string;
 }): ProjectRoute {
-  const pathParamNames = [...opts.path.matchAll(/\{(\w+)\}/g)].map(
-    (m) => m[1],
-  );
+  const pathParamNames = [...opts.path.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
 
   let parsedPathParams: Record<string, string> = {};
   try {
@@ -203,7 +201,8 @@ export const organizations: Organization[] = [
       {
         id: "proj-core-api",
         name: "Core API",
-        description: "API principal para gestao de apps, deploys, chaves de API e webhooks.",
+        description:
+          "API principal para gestao de apps, deploys, chaves de API e webhooks.",
         environment: "Sandbox",
         updatedAt: "2026-03-07",
         baseUrl: "https://sandbox.api.geekapps.com",
@@ -223,7 +222,8 @@ export const organizations: Organization[] = [
                       name: "Visao geral",
                       method: "GET",
                       path: "/v1",
-                      summary: "Retorna a versao atual da API e status dos servicos.",
+                      summary:
+                        "Retorna a versao atual da API e status dos servicos.",
                       auth: "public",
                       requestBody: "{}",
                       pathParams: "{}",
@@ -254,7 +254,8 @@ export const organizations: Organization[] = [
                             routeId: "route-intro",
                             method: "GET",
                             path: "/v1",
-                            summary: "Retorna a versao atual da API e status dos servicos.",
+                            summary:
+                              "Retorna a versao atual da API e status dos servicos.",
                           },
                         },
                         {
@@ -291,7 +292,8 @@ export const organizations: Organization[] = [
                     name: "Listar apps",
                     method: "GET",
                     path: "/v1/apps",
-                    summary: "Retorna todas as aplicacoes da organizacao com suporte a paginacao e filtros.",
+                    summary:
+                      "Retorna todas as aplicacoes da organizacao com suporte a paginacao e filtros.",
                     auth: "private",
                     requestBody: "{}",
                     pathParams: "{}",
@@ -305,7 +307,8 @@ export const organizations: Organization[] = [
                     name: "Buscar app",
                     method: "GET",
                     path: "/v1/apps/{appId}",
-                    summary: "Retorna os detalhes completos de uma aplicacao pelo ID.",
+                    summary:
+                      "Retorna os detalhes completos de uma aplicacao pelo ID.",
                     auth: "private",
                     requestBody: "{}",
                     pathParams: '{\n  "appId": "app_abc123"\n}',
@@ -319,7 +322,8 @@ export const organizations: Organization[] = [
                     name: "Criar app",
                     method: "POST",
                     path: "/v1/apps",
-                    summary: "Cria uma nova aplicacao dentro da organizacao. O slug e gerado automaticamente a partir do nome.",
+                    summary:
+                      "Cria uma nova aplicacao dentro da organizacao. O slug e gerado automaticamente a partir do nome.",
                     auth: "private",
                     requestBody:
                       '{\n  "name": "Portal API",\n  "description": "API de portal de clientes",\n  "environment": "sandbox",\n  "plan": "starter"\n}',
@@ -334,9 +338,11 @@ export const organizations: Organization[] = [
                     name: "Atualizar app",
                     method: "PATCH",
                     path: "/v1/apps/{appId}",
-                    summary: "Atualiza campos especificos de uma aplicacao. Apenas os campos enviados sao modificados.",
+                    summary:
+                      "Atualiza campos especificos de uma aplicacao. Apenas os campos enviados sao modificados.",
                     auth: "private",
-                    requestBody: '{\n  "name": "Portal API v2",\n  "description": "Nova descricao atualizada",\n  "plan": "pro"\n}',
+                    requestBody:
+                      '{\n  "name": "Portal API v2",\n  "description": "Nova descricao atualizada",\n  "plan": "pro"\n}',
                     pathParams: '{\n  "appId": "app_xyz789"\n}',
                     responseStatus: 200,
                     responseBody:
@@ -348,7 +354,8 @@ export const organizations: Organization[] = [
                     name: "Deletar app",
                     method: "DELETE",
                     path: "/v1/apps/{appId}",
-                    summary: "Remove permanentemente uma aplicacao. Esta acao nao pode ser desfeita.",
+                    summary:
+                      "Remove permanentemente uma aplicacao. Esta acao nao pode ser desfeita.",
                     auth: "private",
                     requestBody: "{}",
                     pathParams: '{\n  "appId": "app_xyz789"\n}',
@@ -375,9 +382,11 @@ export const organizations: Organization[] = [
                     name: "Criar chave",
                     method: "POST",
                     path: "/v1/apps/{appId}/keys",
-                    summary: "Gera uma nova chave de API. O valor completo so e exibido uma vez no momento da criacao.",
+                    summary:
+                      "Gera uma nova chave de API. O valor completo so e exibido uma vez no momento da criacao.",
                     auth: "private",
-                    requestBody: '{\n  "name": "CI/CD Key",\n  "expiresAt": "2027-01-01T00:00:00Z"\n}',
+                    requestBody:
+                      '{\n  "name": "CI/CD Key",\n  "expiresAt": "2027-01-01T00:00:00Z"\n}',
                     pathParams: '{\n  "appId": "app_abc123"\n}',
                     responseStatus: 201,
                     responseBody:
@@ -389,7 +398,8 @@ export const organizations: Organization[] = [
                     name: "Listar webhooks",
                     method: "GET",
                     path: "/v1/apps/{appId}/webhooks",
-                    summary: "Lista todos os endpoints de webhook configurados para uma aplicacao.",
+                    summary:
+                      "Lista todos os endpoints de webhook configurados para uma aplicacao.",
                     auth: "private",
                     requestBody: "{}",
                     pathParams: '{\n  "appId": "app_abc123"\n}',
@@ -403,7 +413,8 @@ export const organizations: Organization[] = [
                     name: "Criar webhook",
                     method: "POST",
                     path: "/v1/apps/{appId}/webhooks",
-                    summary: "Registra um novo endpoint para receber eventos via webhook.",
+                    summary:
+                      "Registra um novo endpoint para receber eventos via webhook.",
                     auth: "private",
                     requestBody:
                       '{\n  "url": "https://meuapp.com/webhooks/geekapps",\n  "events": ["app.created", "app.updated", "app.deleted"],\n  "secret": "meu_secret_seguro"\n}',
@@ -418,10 +429,12 @@ export const organizations: Organization[] = [
                     name: "Rotacionar secret",
                     method: "POST",
                     path: "/v1/apps/{appId}/webhooks/{webhookId}/rotate-secret",
-                    summary: "Gera um novo signing secret para o webhook. O secret antigo deixa de funcionar imediatamente.",
+                    summary:
+                      "Gera um novo signing secret para o webhook. O secret antigo deixa de funcionar imediatamente.",
                     auth: "private",
                     requestBody: '{\n  "reason": "compromised"\n}',
-                    pathParams: '{\n  "appId": "app_abc123",\n  "webhookId": "wh_001"\n}',
+                    pathParams:
+                      '{\n  "appId": "app_abc123",\n  "webhookId": "wh_001"\n}',
                     responseStatus: 200,
                     responseBody:
                       '{\n  "id": "wh_001",\n  "secret": "whsec_x9k2m4n7p1q3r5s8t0u6v",\n  "rotatedAt": "2026-03-07T14:00:00Z"\n}',
@@ -436,7 +449,8 @@ export const organizations: Organization[] = [
       {
         id: "proj-billing-api",
         name: "Billing API",
-        description: "Gestao de planos, invoices, assinaturas e metering de uso.",
+        description:
+          "Gestao de planos, invoices, assinaturas e metering de uso.",
         environment: "Production",
         updatedAt: "2026-03-05",
         baseUrl: "https://billing.geekapps.com",
@@ -459,7 +473,8 @@ export const organizations: Organization[] = [
                     name: "Buscar assinatura",
                     method: "GET",
                     path: "/v1/subscriptions/{subscriptionId}",
-                    summary: "Retorna os dados completos de uma assinatura, incluindo plano e ciclo de cobranca.",
+                    summary:
+                      "Retorna os dados completos de uma assinatura, incluindo plano e ciclo de cobranca.",
                     auth: "private",
                     requestBody: "{}",
                     pathParams: '{\n  "subscriptionId": "sub_001"\n}',
@@ -473,9 +488,11 @@ export const organizations: Organization[] = [
                     name: "Cancelar assinatura",
                     method: "POST",
                     path: "/v1/subscriptions/{subscriptionId}/cancel",
-                    summary: "Agenda o cancelamento da assinatura ao fim do periodo atual.",
+                    summary:
+                      "Agenda o cancelamento da assinatura ao fim do periodo atual.",
                     auth: "private",
-                    requestBody: '{\n  "reason": "too_expensive",\n  "feedback": "Produto otimo mas acima do orcamento"\n}',
+                    requestBody:
+                      '{\n  "reason": "too_expensive",\n  "feedback": "Produto otimo mas acima do orcamento"\n}',
                     pathParams: '{\n  "subscriptionId": "sub_001"\n}',
                     responseStatus: 200,
                     responseBody:
@@ -487,7 +504,8 @@ export const organizations: Organization[] = [
                     name: "Listar invoices",
                     method: "GET",
                     path: "/v1/invoices",
-                    summary: "Retorna invoices do periodo especificado com dados de pagamento e status.",
+                    summary:
+                      "Retorna invoices do periodo especificado com dados de pagamento e status.",
                     auth: "private",
                     requestBody: "{}",
                     pathParams: "{}",
@@ -501,7 +519,8 @@ export const organizations: Organization[] = [
                     name: "Listar planos",
                     method: "GET",
                     path: "/v1/plans",
-                    summary: "Retorna todos os planos disponiveis com limites e precos.",
+                    summary:
+                      "Retorna todos os planos disponiveis com limites e precos.",
                     auth: "public",
                     requestBody: "{}",
                     pathParams: "{}",
@@ -527,7 +546,8 @@ export const organizations: Organization[] = [
       {
         id: "proj-identity-api",
         name: "Identity API",
-        description: "Autenticacao, gestao de usuarios, sessoes e federacao de identidade.",
+        description:
+          "Autenticacao, gestao de usuarios, sessoes e federacao de identidade.",
         environment: "Sandbox",
         updatedAt: "2026-03-04",
         baseUrl: "https://identity.atlaslabs.dev",
@@ -550,9 +570,11 @@ export const organizations: Organization[] = [
                     name: "Login",
                     method: "POST",
                     path: "/v1/auth/login",
-                    summary: "Autentica um usuario com email e senha. Retorna tokens de acesso e refresh.",
+                    summary:
+                      "Autentica um usuario com email e senha. Retorna tokens de acesso e refresh.",
                     auth: "public",
-                    requestBody: '{\n  "email": "ana@atlas.dev",\n  "password": "senha_segura_123",\n  "rememberMe": true\n}',
+                    requestBody:
+                      '{\n  "email": "ana@atlas.dev",\n  "password": "senha_segura_123",\n  "rememberMe": true\n}',
                     pathParams: "{}",
                     responseStatus: 200,
                     responseBody:
@@ -564,7 +586,8 @@ export const organizations: Organization[] = [
                     name: "Renovar token",
                     method: "POST",
                     path: "/v1/auth/refresh",
-                    summary: "Gera um novo access token usando o refresh token. O refresh token anterior e invalidado.",
+                    summary:
+                      "Gera um novo access token usando o refresh token. O refresh token anterior e invalidado.",
                     auth: "public",
                     requestBody: '{\n  "refreshToken": "rt_abc123def456"\n}',
                     pathParams: "{}",
@@ -578,7 +601,8 @@ export const organizations: Organization[] = [
                     name: "Logout",
                     method: "POST",
                     path: "/v1/auth/logout",
-                    summary: "Invalida o token atual e todas as sessoes ativas do usuario.",
+                    summary:
+                      "Invalida o token atual e todas as sessoes ativas do usuario.",
                     auth: "private",
                     requestBody: '{\n  "everywhere": false\n}',
                     pathParams: "{}",
@@ -591,7 +615,8 @@ export const organizations: Organization[] = [
                     name: "Listar usuarios",
                     method: "GET",
                     path: "/v1/users",
-                    summary: "Retorna a lista de usuarios com suporte a busca por nome ou email.",
+                    summary:
+                      "Retorna a lista de usuarios com suporte a busca por nome ou email.",
                     auth: "private",
                     requestBody: "{}",
                     pathParams: "{}",
@@ -605,7 +630,8 @@ export const organizations: Organization[] = [
                     name: "Criar usuario",
                     method: "POST",
                     path: "/v1/users",
-                    summary: "Cria um novo usuario. Um email de boas-vindas com link de ativacao e enviado automaticamente.",
+                    summary:
+                      "Cria um novo usuario. Um email de boas-vindas com link de ativacao e enviado automaticamente.",
                     auth: "private",
                     requestBody:
                       '{\n  "name": "Carlos",\n  "email": "carlos@atlas.dev",\n  "role": "developer",\n  "sendWelcomeEmail": true\n}',
@@ -620,7 +646,8 @@ export const organizations: Organization[] = [
                     name: "Listar sessoes",
                     method: "GET",
                     path: "/v1/users/{userId}/sessions",
-                    summary: "Retorna todas as sessoes ativas de um usuario, incluindo dispositivo e localizacao.",
+                    summary:
+                      "Retorna todas as sessoes ativas de um usuario, incluindo dispositivo e localizacao.",
                     auth: "private",
                     requestBody: "{}",
                     pathParams: '{\n  "userId": "usr_001"\n}',
@@ -638,7 +665,8 @@ export const organizations: Organization[] = [
       {
         id: "proj-observability-api",
         name: "Observability API",
-        description: "Ingestao e consulta de eventos, traces, logs e alertas de monitoramento.",
+        description:
+          "Ingestao e consulta de eventos, traces, logs e alertas de monitoramento.",
         environment: "Production",
         updatedAt: "2026-03-02",
         baseUrl: "https://obs.atlaslabs.com",
@@ -661,7 +689,8 @@ export const organizations: Organization[] = [
                     name: "Ingerir evento",
                     method: "POST",
                     path: "/v1/events",
-                    summary: "Envia um ou mais eventos para a plataforma de observabilidade.",
+                    summary:
+                      "Envia um ou mais eventos para a plataforma de observabilidade.",
                     auth: "private",
                     requestBody:
                       '{\n  "events": [\n    {\n      "type": "deployment.finished",\n      "timestamp": "2026-03-07T12:00:00Z",\n      "source": "ci-pipeline",\n      "metadata": {\n        "appId": "app_abc123",\n        "version": "1.2.3",\n        "duration": 94\n      }\n    }\n  ]\n}',
@@ -675,7 +704,8 @@ export const organizations: Organization[] = [
                     name: "Listar eventos",
                     method: "GET",
                     path: "/v1/events",
-                    summary: "Consulta eventos com filtros por tipo, fonte e intervalo de tempo.",
+                    summary:
+                      "Consulta eventos com filtros por tipo, fonte e intervalo de tempo.",
                     auth: "private",
                     requestBody: "{}",
                     pathParams: "{}",
@@ -689,7 +719,8 @@ export const organizations: Organization[] = [
                     name: "Buscar trace",
                     method: "GET",
                     path: "/v1/traces/{traceId}",
-                    summary: "Retorna o trace completo com todos os spans e tempos de execucao.",
+                    summary:
+                      "Retorna o trace completo com todos os spans e tempos de execucao.",
                     auth: "private",
                     requestBody: "{}",
                     pathParams: '{\n  "traceId": "tr_abc123"\n}',
@@ -703,7 +734,8 @@ export const organizations: Organization[] = [
                     name: "Listar alertas",
                     method: "GET",
                     path: "/v1/alerts",
-                    summary: "Retorna alertas ativos e resolvidos, ordenados pelo mais recente.",
+                    summary:
+                      "Retorna alertas ativos e resolvidos, ordenados pelo mais recente.",
                     auth: "private",
                     requestBody: "{}",
                     pathParams: "{}",
@@ -717,7 +749,8 @@ export const organizations: Organization[] = [
                     name: "Resolver alerta",
                     method: "POST",
                     path: "/v1/alerts/{alertId}/resolve",
-                    summary: "Marca um alerta como resolvido e registra a causa raiz.",
+                    summary:
+                      "Marca um alerta como resolvido e registra a causa raiz.",
                     auth: "private",
                     requestBody:
                       '{\n  "note": "Escalabilidade ajustada, erro resolvido apos rollback do deploy 1.2.3"\n}',

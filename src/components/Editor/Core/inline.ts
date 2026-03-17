@@ -268,6 +268,30 @@ export function deleteBackward(
   return mergeNodes(result.length ? result : [{ text: "" }]);
 }
 
+export function selectionHref(
+  nodes: InlineNode[],
+  start: number,
+  end: number,
+): string | null {
+  if (start >= end) return null;
+  let acc = 0;
+  let href: string | null = null;
+
+  for (const node of nodes) {
+    const nodeStart = acc;
+    const nodeEnd = acc + node.text.length;
+    acc = nodeEnd;
+
+    if (end <= nodeStart || start >= nodeEnd) continue;
+
+    if (!node.href) return null;
+    if (href === null) href = node.href;
+    else if (href !== node.href) return null;
+  }
+
+  return href;
+}
+
 export function setCaret(elem: HTMLElement, targetOffset: number) {
   const selection = window.getSelection();
   if (!selection) return;

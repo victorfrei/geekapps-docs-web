@@ -49,9 +49,7 @@ export function detectLanguage(code: string): string {
   if (/#include|int\s+main\s*\(|printf\s*\(|std::/.test(code)) return "cpp";
   if (/\bpackage\s+\w|func\s+\w+\s*\(| :=|fmt\./.test(code)) return "go";
   if (/\bfn\s+\w+|let\s+mut\s|use\s+std::|impl\s+\w/.test(code)) return "rust";
-  if (
-    /\bSELECT\b.*\bFROM\b|\bINSERT\s+INTO\b|\bCREATE\s+TABLE\b/i.test(code)
-  )
+  if (/\bSELECT\b.*\bFROM\b|\bINSERT\s+INTO\b|\bCREATE\s+TABLE\b/i.test(code))
     return "sql";
   if (/<\?php|\$\w+\s*=/.test(code)) return "php";
   if (/^<[a-zA-Z]|<!DOCTYPE/m.test(code)) return "xml";
@@ -156,9 +154,7 @@ const CodeBlock = ({
       return;
     }
     const effectiveLang =
-      language === "automatic" || !language
-        ? detectLanguage(code)
-        : language;
+      language === "automatic" || !language ? detectLanguage(code) : language;
     setLines(
       tokenize(
         highlighter,

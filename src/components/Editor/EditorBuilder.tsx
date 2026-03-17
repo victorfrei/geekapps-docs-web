@@ -3,24 +3,17 @@
 import { useEditor } from "@/contexts/EditorManager";
 import CodeBlock from "../Blocks/CodeBlock";
 import HeadingBlock from "../Blocks/HeadingBlock";
+import HrBlock from "../Blocks/HrBlock";
 import LinkBlock from "../Blocks/LinkBlock";
 import ListBlock from "../Blocks/ListBlock";
 import QuoteBlock from "../Blocks/QuoteBlock";
 import TextBlock from "../Blocks/TextBlock";
 
-function renderBlock(
-  block: ReturnType<typeof useEditor>["blocks"][number],
-  numberedIndex: number,
-) {
+function renderBlock(block: ReturnType<typeof useEditor>["blocks"][number]) {
   if (block.type === "p") {
     return <TextBlock key={block.id} id={block.id} content={block.content} />;
   }
-  if (
-    block.type === "h1" ||
-    block.type === "h2" ||
-    block.type === "h3" ||
-    block.type === "h4"
-  ) {
+  if (block.type === "h1" || block.type === "h2" || block.type === "h3") {
     return (
       <HeadingBlock
         key={block.id}
@@ -29,6 +22,9 @@ function renderBlock(
         level={block.type}
       />
     );
+  }
+  if (block.type === "hr") {
+    return <HrBlock key={block.id} id={block.id} />;
   }
   if (block.type === "quote") {
     return <QuoteBlock key={block.id} id={block.id} content={block.content} />;
@@ -53,24 +49,13 @@ function renderBlock(
       />
     );
   }
-  if (block.type === "numbered-list") {
+  if (block.type === "numbered-list" || block.type === "bullet-list") {
     return (
       <ListBlock
         key={block.id}
         id={block.id}
-        content={block.content}
-        ordered
-        index={numberedIndex}
-      />
-    );
-  }
-  if (block.type === "bullet-list") {
-    return (
-      <ListBlock
-        key={block.id}
-        id={block.id}
-        content={block.content}
-        ordered={false}
+        items={block.items ?? [block.content]}
+        ordered={block.type === "numbered-list"}
       />
     );
   }
@@ -80,15 +65,9 @@ function renderBlock(
 export default function EditorBuilder() {
   const { blocks } = useEditor();
 
-  let numberedIndex = -1;
-
   return (
-    <div className="flex flex-col justify-start items-start max-w-6xl pt-40 pb-80 font-dm-sans gap-4 caret-blue-500 mx-auto">
+    <div className="flex flex-col justify-start items-start max-w-4xl pt-5 pb-80 font-dm-sans caret-blue-500 mx-auto">
       {blocks.map((block) => {
-        if (block.type !== "numbered-list") numberedIndex = -1;
-        if (block.type === "numbered-list") numberedIndex += 1;
-        const currentIndex = numberedIndex;
-
         return (
           <div
             key={block.id}
@@ -98,7 +77,7 @@ export default function EditorBuilder() {
               backgroundColor: block.bgColor || undefined,
             }}
           >
-            {renderBlock(block, currentIndex)}
+            {renderBlock(block)}
           </div>
         );
       })}

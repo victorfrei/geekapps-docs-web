@@ -51,7 +51,8 @@ function parseInlineNodes(root: Node): InlineNode[] {
     else if (tag === "u") nextStyles.push("underline");
     else if (tag === "s" || tag === "del" || tag === "strike")
       nextStyles.push("strikethrough");
-    else if (tag === "a") nextHref = (el as HTMLAnchorElement).href || undefined;
+    else if (tag === "a")
+      nextHref = (el as HTMLAnchorElement).href || undefined;
     else if (tag === "code") nextStyles.push("code");
 
     const inlineColor = (el as HTMLElement).style?.color;
@@ -71,12 +72,32 @@ function parseInlineNodes(root: Node): InlineNode[] {
 // Block-level HTML → BlockData[]
 // ---------------------------------------------------------------------------
 const BLOCK_TAGS = new Set([
-  "h1","h2","h3","h4","p","div","blockquote","pre","ul","ol","li",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "p",
+  "div",
+  "blockquote",
+  "pre",
+  "ul",
+  "ol",
+  "li",
 ]);
 
 const CONTAINER_TAGS = new Set([
-  "body","html","article","section","main","header","footer","nav",
-  "aside","figure","details","summary",
+  "body",
+  "html",
+  "article",
+  "section",
+  "main",
+  "header",
+  "footer",
+  "nav",
+  "aside",
+  "figure",
+  "details",
+  "summary",
 ]);
 
 export function parsePastedHTML(html: string): BlockData[] {
@@ -157,11 +178,16 @@ export function parsePastedHTML(html: string): BlockData[] {
       return;
     }
 
-    // Lists — each <li> becomes its own block
+    // Lists — single block with multiple items
     if (tag === "ul" || tag === "ol") {
       const type: BlockType = tag === "ul" ? "bullet-list" : "numbered-list";
-      for (const li of Array.from(el.querySelectorAll(":scope > li"))) {
-        blocks.push({ type, content: parseInlineNodes(li) });
+      const listItems = Array.from(el.querySelectorAll(":scope > li"));
+      if (listItems.length > 0) {
+        blocks.push({
+          type,
+          content: [{ text: "" }],
+          items: listItems.map((li) => parseInlineNodes(li)),
+        });
       }
       return;
     }

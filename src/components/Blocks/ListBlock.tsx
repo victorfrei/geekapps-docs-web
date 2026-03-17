@@ -1,43 +1,51 @@
 "use client";
 
-import type { InlineNode } from "@/contexts/EditorManager";
-import { useEditor } from "@/contexts/EditorManager";
 import { useEffect, useRef } from "react";
+import { type InlineNode, useEditor } from "@/contexts/EditorManager";
 import { renderInlineHTML } from "./renderInline";
 
 const ListBlock = ({
   id,
-  content,
+  items,
   ordered,
-  index,
 }: {
   id: string;
-  content: InlineNode[];
+  items: InlineNode[][];
   ordered: boolean;
-  index?: number;
 }) => {
-  const ref = useRef<HTMLParagraphElement>(null);
+  const blockRef = useRef<HTMLDivElement>(null);
   const { selectedBlock } = useEditor();
-  const isEmpty = !content[0]?.text;
 
   useEffect(() => {
-    const el = ref.current;
+    const el = blockRef.current;
     if (!el) return;
-    el.innerHTML = renderInlineHTML(content);
-  }, [content]);
+    const itemEls = el.querySelectorAll<HTMLElement>("[data-item-index]");
+    for (const itemEl of itemEls) {
+      const idx = parseInt(itemEl.dataset.itemIndex ?? "0", 10);
+      itemEl.innerHTML = renderInlineHTML(items[idx] ?? [{ text: "" }]);
+    }
+  }, [items]);
 
   return (
-    <p
-      ref={ref}
-      data-id={id}
-      data-marker={ordered ? `${(index ?? 0) + 1}.` : "•"}
-      className={`relative w-full min-h-14 cursor-text px-22 pl-28 py-4
-        after:pointer-events-none after:absolute after:inset-0 after:flex after:items-center after:pl-28
-        after:text-foreground/30 after:transition-opacity after:duration-250
-        after:content-['List_item…']
-        ${selectedBlock === id && isEmpty ? "after:opacity-100" : "after:opacity-0"}
-      `}
-    />
+    <div ref={blockRef} data-id={id} className="relative w-full">
+      {items.map((item, i) => {
+        const isEmpty = item.every((n) => !n.text);
+        return (
+          <p
+            // biome-ignore lint/suspicious/noArrayIndexKey: list items are positionally identified
+            key={i}
+            data-item-index={i}
+            data-marker={ordered ? `${i + 1}.` : "•"}
+            className={`relative w-full min-h-7 cursor-text px-22 pl-28 py-1
+              after:pointer-events-none after:absolute after:inset-0 after:flex after:items-center after:pl-28
+              after:text-foreground/30 after:transition-opacity after:duration-250
+              after:content-['List_item…']
+              ${selectedBlock === id && isEmpty ? "after:opacity-100" : "after:opacity-0"}
+            `}
+          />
+        );
+      })}
+    </div>
   );
 };
 

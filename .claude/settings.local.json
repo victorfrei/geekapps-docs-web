@@ -24,7 +24,10 @@
       "Bash(node -e \"const b = require\\(''@tiptap/extension-floating-menu''\\); console.log\\(Object.keys\\(b\\)\\)\")",
       "WebFetch(domain:template.tiptap.dev)",
       "WebFetch(domain:tiptap.dev)",
-      "Bash(bunx biome:*)"
+      "Bash(bunx biome:*)",
+      "Bash(bun run:*)",
+      "Bash(npx biome:*)",
+      "Bash(./node_modules/.bin/biome check:*)"
     ]
   }
 }

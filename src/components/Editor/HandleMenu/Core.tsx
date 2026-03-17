@@ -22,7 +22,8 @@ type DragState = {
 type MenuState = {
   blockId: string;
   top: number;
-  right: number; // viewport-right-based (CSS right property)
+  anchorLeft: number;
+  anchorRight: number;
 };
 
 type Props = {
@@ -153,8 +154,8 @@ export default function HandleMenu({ onAskAi }: Props) {
       setMenu({
         blockId: drag.fromId,
         top: rect ? rect.top : drag.startY,
-        // right: distance from viewport right so menu appears to the left of the handle
-        right: rect ? window.innerWidth - rect.left + 8 : 200,
+        anchorLeft: rect ? rect.left : 0,
+        anchorRight: rect ? rect.right : window.innerWidth,
       });
       setDrag(null);
       setDropIndex(null);
@@ -239,7 +240,7 @@ export default function HandleMenu({ onAskAi }: Props) {
           onMouseLeave={scheduleHide}
           style={{
             top: pillHandle.top + pillHandle.height / 2,
-            left: pillHandle.left + 60,
+            left: pillHandle.left + 80,
             transition: "top 120ms ease, left 120ms ease",
           }}
           className="fixed -translate-x-full -translate-y-1/2 flex items-center gap-0.5 px-1 py-0.5 bg-transparent select-none"
@@ -276,7 +277,8 @@ export default function HandleMenu({ onAskAi }: Props) {
         <BlockMenu
           blockId={menu.blockId}
           top={menu.top}
-          right={menu.right}
+          anchorLeft={menu.anchorLeft}
+          anchorRight={menu.anchorRight}
           onClose={() => {
             setMenu(null);
             setHandle(null);

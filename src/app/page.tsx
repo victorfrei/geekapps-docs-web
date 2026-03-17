@@ -3,7 +3,12 @@
 import { useEffect } from "react";
 import { motion } from "motion/react";
 import { gsap } from "gsap";
-import { ArrowRightIcon, BookOpenIcon, LayersIcon, ZapIcon } from "lucide-react";
+import {
+  ArrowRightIcon,
+  BookOpenIcon,
+  LayersIcon,
+  ZapIcon,
+} from "lucide-react";
 import Link from "next/link";
 
 const features = [
@@ -39,10 +44,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-[#0a0a0b] antialiased">
       {/* ── Nav ─────────────────────────────────────────────────────────────── */}
-      <nav
-        data-entry
-        className="fixed inset-x-0 top-0 z-50 opacity-0"
-      >
+      <nav data-entry className="fixed inset-x-0 top-0 z-50 opacity-0">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
           <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/25">
             GeekApps Docs

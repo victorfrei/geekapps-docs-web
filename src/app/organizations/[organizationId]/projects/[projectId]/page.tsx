@@ -1,28 +1,13 @@
+import { BookOpenTextIcon, ChevronDownIcon, GlobeIcon } from "lucide-react";
 import { notFound } from "next/navigation";
-import { getOrganization, getProject } from "@/lib/mock-data";
-import Avvvatars from "avvvatars-react";
-import {
-  ArrowLeftIcon,
-  BookOpenTextIcon,
-  ChevronDownIcon,
-  ChevronsLeftIcon,
-  EyeIcon,
-  GlobeIcon,
-  HistoryIcon,
-  PlusIcon,
-} from "lucide-react";
-import Avatar from "@/components/Avatar";
-import ThemeSwitch from "@/components/ThemeSwitch";
-
 import { Light } from "react-syntax-highlighter";
-
-import { vs2015 } from "react-syntax-highlighter/dist/esm/styles/hljs";
 import javascript from "react-syntax-highlighter/dist/esm/languages/hljs/javascript";
 import json from "react-syntax-highlighter/dist/esm/languages/hljs/json";
-import Editor from "@/components/Editor/Editor";
-import { EditorManagerProvider } from "@/contexts/EditorManager";
+import Avatar from "@/components/Avatar";
+import { ProjectEditorShell } from "@/components/dashboard/ProjectEditorShell";
+import ThemeSwitch from "@/components/ThemeSwitch";
+import { getOrganization, getProject } from "@/lib/mock-data";
 
-// Register the language(s) you need for a lighter build
 Light.registerLanguage("javascript", javascript);
 Light.registerLanguage("json", json);
 
@@ -35,193 +20,94 @@ export default async function ProjectManagementPage({
   const organization = getOrganization(organizationId);
   const project = getProject(organizationId, projectId);
 
-  if (!organization || !project) {
-    notFound();
-  }
+  if (!organization || !project) notFound();
 
   return (
-    <div className="w-full h-full">
-      <div className="sticky top-0 flex justify-between items-center w-full h-16 px-6">
-        <div className="flex justify-center items-center gap-6">
-          <BookOpenTextIcon />
-          <div className="flex justify-center items-center group">
-            <button className="cursor-pointer font-medium text-sm hover:bg-foreground/10 py-2 px-4 rounded-l-full group-hover:bg-foreground/5">
-              Game & Media Catalog API – Movies Module
+    <div className="flex h-full w-full flex-col bg-white dark:bg-[#0a0a0b]">
+      {/* ── Top navbar ──────────────────────────────────────────────────────── */}
+      <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-gray-100 bg-white/90 px-5 backdrop-blur-sm dark:border-white/6 dark:bg-[#0a0a0b]/90">
+        {/* Left — breadcrumb + project name */}
+        <div className="flex min-w-0 items-center gap-2">
+          {/* Logo / back icon */}
+          <a
+            href={`/organizations/${organizationId}`}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 dark:text-white/30 dark:hover:bg-white/5 dark:hover:text-white/70"
+            title={`Voltar para ${organization.name}`}
+          >
+            <BookOpenTextIcon className="size-4" />
+          </a>
+
+          <span className="text-gray-200 dark:text-white/10" aria-hidden>
+            /
+          </span>
+
+          {/* Org breadcrumb */}
+          <a
+            href={`/organizations/${organizationId}`}
+            className="hidden truncate text-sm text-gray-400 transition-colors hover:text-gray-600 dark:text-white/30 dark:hover:text-white/60 sm:block"
+          >
+            {organization.name}
+          </a>
+
+          <span
+            className="hidden text-gray-200 dark:text-white/10 sm:block"
+            aria-hidden
+          >
+            /
+          </span>
+
+          {/* Project name + version dropdown */}
+          <div className="group flex min-w-0 items-center">
+            <button
+              type="button"
+              className="truncate rounded-l-full py-1.5 pl-3 pr-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 group-hover:bg-gray-50 dark:text-white/80 dark:hover:bg-white/5 dark:group-hover:bg-white/3"
+            >
+              {project.name}
             </button>
-            <button className="cursor-pointer hover:bg-foreground/10 p-2 rounded-r-full group-hover:bg-foreground/5">
-              <ChevronDownIcon
-                strokeWidth={1.6}
-                className="text-foreground"
-                size={20}
-              />
+            <button
+              type="button"
+              title="Versões"
+              className="rounded-r-full p-1.5 text-gray-400 transition-colors hover:bg-gray-100 group-hover:bg-gray-50 dark:text-white/30 dark:hover:bg-white/5"
+            >
+              <ChevronDownIcon className="size-4" strokeWidth={1.6} />
             </button>
           </div>
+
+          {/* Environment pill */}
+          <span
+            className={[
+              "hidden shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium sm:inline-flex",
+              project.environment === "Production"
+                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400"
+                : "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
+            ].join(" ")}
+          >
+            {project.environment}
+          </span>
         </div>
 
-        <div className="flex justify-center items-center gap-3">
-          {/* <button className="flex justify-center items-center gap-1.5 hover:bg-foreground/10 p-2 rounded-full cursor-pointer text-foreground/50">
-          <HistoryIcon strokeWidth={1.7} />
-          <span className="font-medium text-sm">Historico</span>
-        </button> */}
-          {/* <button className="flex justify-center items-center gap-1.5 hover:bg-foreground/10 p-2 rounded-full cursor-pointer text-foreground/50">
-          <EyeIcon strokeWidth={1.7} />
-          <span className="font-medium text-sm">Preview</span>
-        </button> */}
+        {/* Right — theme switch, avatars, publish */}
+        <div className="flex shrink-0 items-center gap-3">
           <ThemeSwitch />
-          <div className="flex justify-center items-center cursor-pointer translate-x-8">
+
+          <div className="flex items-center">
             <Avatar name="jose" />
             <Avatar name="teresa" className="-translate-x-4" />
             <Avatar name="bruno" className="-translate-x-8" />
           </div>
-          <button className="flex justify-center items-center gap-2.5 text-white dark:bg-blue-500 bg-blue-200 rounded-full px-4 py-2 cursor-pointer">
-            <GlobeIcon size={20} />
-            <span className="font-medium text-sm">Publicar</span>
-          </button>
-          <Avatar name="victor" className="cursor-pointer" />
-        </div>
-      </div>
 
-      {/* Editor */}
-      <div className="w-full h-[calc(100%-4rem)]">
-        <Editor />
-      </div>
+          <button
+            type="button"
+            className="flex items-center gap-2 rounded-full bg-blue-500 px-4 py-1.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
+          >
+            <GlobeIcon className="size-4" />
+            Publicar
+          </button>
+        </div>
+      </header>
+
+      {/* ── Editor area (PageNav + Editor per page) ──────────────────────────── */}
+      <ProjectEditorShell project={project} />
     </div>
   );
 }
-
-/**
- * 
- *   
-        <div className="w-full h-8 font-bold text-2xl">
-          CineAPI – Documentação de Referência
-        </div>
-        
-        <div className="w-full h-8">
-          Base URL:{" "}
-          <span className="text-orange-600 dark:bg-foreground/10 bg-foreground/5 p-1 rounded-[6px] text-sm">
-            https://api.cineapi.dev/v1
-          </span>
-        </div>
-        <div className="w-full h-8">
-          Autenticação: Bearer Token (header{" "}
-          <span className="text-orange-600 dark:bg-foreground/10 bg-foreground/5 p-1 rounded-[6px] text-sm">
-            Authorization
-          </span>
-          )
-        </div>
-
-        <div className="w-full h-0.5 rounded-full my-2 bg-foreground/40"></div>
-       
-
-        <div className="w-full h-8 font-medium text-lg">Endpoints</div>
-        
-
-        <span className="text-orange-600 dark:bg-foreground/10 bg-foreground/5 p-1 rounded-[6px] text-sm">
-          GET /movies
-        </span>
-
-        <div className="w-full h-8">
-          Lista filmes com suporte a filtros e paginação.
-        </div>
-
-        <div className="w-full h-8 font-bold">Query params:</div>
-
-        <ul className="flex flex-col gap-1.5 list-disc translate-x-10">
-          <li>
-            <span className="text-orange-600 dark:bg-foreground/10 bg-foreground/5 p-1 rounded-[6px] text-sm w-fit">
-              page
-            </span>{" "}
-            (int) – página atual, default 1
-          </li>
-          <li>
-            <span className="text-orange-600 dark:bg-foreground/10 bg-foreground/5 p-1 rounded-[6px] text-sm w-fit">
-              limit
-            </span>{" "}
-            (int) – itens por página, max 50
-          </li>
-          <li>
-            <span className="text-orange-600 dark:bg-foreground/10 bg-foreground/5 p-1 rounded-[6px] text-sm w-fit">
-              genre
-            </span>{" "}
-            (string) – ex: action, drama, horror
-          </li>
-          <li>
-            <span className="text-orange-600 dark:bg-foreground/10 bg-foreground/5 p-1 rounded-[6px] text-sm w-fit">
-              year
-            </span>{" "}
-            (int) – ano de lançamento
-          </li>
-          <li>
-            <span className="text-orange-600 dark:bg-foreground/10 bg-foreground/5 p-1 rounded-[6px] text-sm w-fit">
-              sort
-            </span>{" "}
-            (string) – rating, release_date, title
-          </li>
-        </ul>
-
-        <div className="w-full h-8 font-bold">Response 200:</div>
-
-        <Light
-          language="json"
-          style={vs2015}
-          customStyle={{ overflow: "visible", borderRadius: "10px" }}
-        >
-          {JSON.stringify(
-            {
-              data: [
-                {
-                  id: "tt0111161",
-                  title: "The Shawshank Redemption",
-                  year: 1994,
-                  genre: ["drama"],
-                  rating: 9.3,
-                  poster_url: "https://cdn.cineapi.dev/posters/tt0111161.jpg",
-                },
-              ],
-              pagination: {
-                page: 1,
-                limit: 20,
-                total: 4820,
-              },
-            },
-            null,
-            2,
-          )}
-        </Light>
-
-        <span className="text-orange-600 dark:bg-foreground/10 bg-foreground/5 p-1 rounded-[6px] text-sm">
-          GET /movies/:id
-        </span>
-
-        <div className="w-full h-8">
-          Retorna detalhes completos de um filme.
-        </div>
-
-        <div className="w-full h-8 font-bold">Response 200:</div>
-        
-        <Light
-          language="json"
-          style={vs2015}
-          customStyle={{ overflow: "visible", borderRadius: "10px" }}
-        >
-          {JSON.stringify(
-            {
-              id: "tt0111161",
-              title: "The Shawshank Redemption",
-              year: 1994,
-              synopsis: "Two imprisoned men bond over years...",
-              duration_min: 142,
-              genre: ["drama"],
-              director: "Frank Darabont",
-              cast: ["Tim Robbins", "Morgan Freeman"],
-              rating: 9.3,
-              poster_url: "https://cdn.cineapi.dev/posters/tt0111161.jpg",
-              backdrop_url: "https://cdn.cineapi.dev/backdrops/tt0111161.jpg",
-              trailer_url: "https://youtube.com/watch?v=6hB3S9bIaco",
-            },
-            null,
-            2,
-          )}
-        </Light>
- * 
- */

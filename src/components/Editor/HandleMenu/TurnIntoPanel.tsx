@@ -4,7 +4,8 @@ import { type BlockType, useEditor } from "@/contexts/EditorManager";
 
 type Props = {
   blockId: string;
-  menuLeft: number;
+  subLeft?: number;
+  subRight?: number;
   top: number;
   onClose: () => void;
 };
@@ -55,7 +56,13 @@ function getCompatible(currentType: BlockType): BlockType[] {
   return ALL_OPTIONS.map((o) => o.type).filter((t) => t !== currentType);
 }
 
-export function TurnIntoPanel({ blockId, menuLeft, top, onClose }: Props) {
+export function TurnIntoPanel({
+  blockId,
+  subLeft,
+  subRight,
+  top,
+  onClose,
+}: Props) {
   const { blocks, updateBlock } = useEditor();
   const block = blocks.find((b) => b.id === blockId);
   if (!block) return null;
@@ -65,12 +72,27 @@ export function TurnIntoPanel({ blockId, menuLeft, top, onClose }: Props) {
 
   const handleSelect = (type: BlockType) => {
     if (type === "code") {
-      // strip to plain text
       const plainText = block.content.map((n) => n.text).join("");
       updateBlock(blockId, { type, content: [{ text: plainText }] });
-    } else if (block.type === "code") {
-      // from code → text: content is already plain
-      updateBlock(blockId, { type });
+    } else if (type === "bullet-list" || type === "numbered-list") {
+      // Convert current content to first list item
+      const currentContent =
+        block.type === "bullet-list" || block.type === "numbered-list"
+          ? (block.items ?? [block.content]).flat()
+          : block.content;
+      updateBlock(blockId, {
+        type,
+        items: [currentContent.length > 0 ? currentContent : [{ text: "" }]],
+      });
+    } else if (block.type === "bullet-list" || block.type === "numbered-list") {
+      // Converting FROM list: flatten all items into content
+      const flatContent = (block.items ?? [block.content])
+        .flat()
+        .filter((n) => n.text);
+      updateBlock(blockId, {
+        type,
+        content: flatContent.length > 0 ? flatContent : [{ text: "" }],
+      });
     } else {
       updateBlock(blockId, { type });
     }
@@ -84,9 +106,9 @@ export function TurnIntoPanel({ blockId, menuLeft, top, onClose }: Props) {
       style={{
         position: "fixed",
         top,
-        right: menuLeft + 4,
+        ...(subLeft !== undefined ? { left: subLeft } : { right: subRight }),
       }}
-      className="z-[60] w-48 bg-popover border border-border rounded-xl shadow-xl p-1"
+      className="z-60 w-48 bg-popover border border-border rounded-xl shadow-xl p-1"
     >
       <div className="px-2.5 py-1.5 text-xs font-semibold text-foreground/40 select-none">
         Turn into

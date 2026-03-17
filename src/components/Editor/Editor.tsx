@@ -107,19 +107,52 @@ export default function Editor() {
 
       const range = selection.getRangeAt(0);
 
+      // ── Detect list context ──────────────────────────────────────
+      const block = blocks.find((b) => b.id === id);
+      const isList =
+        block?.type === "bullet-list" || block?.type === "numbered-list";
+
+      let offsetRoot: HTMLElement = elem;
+      let itemIndex = 0;
+
+      if (isList) {
+        const anchorNode =
+          range.startContainer.nodeType === Node.TEXT_NODE
+            ? range.startContainer.parentElement
+            : (range.startContainer as Element);
+        const itemEl = anchorNode?.closest<HTMLElement>("[data-item-index]");
+        if (!itemEl) return;
+        offsetRoot = itemEl;
+        itemIndex = parseInt(itemEl.dataset.itemIndex ?? "0", 10);
+      }
+
       const offset = getOffsetWithBreaks(
-        elem,
+        offsetRoot,
         range.startContainer,
         range.startOffset,
       );
 
-      // insert text — restore caret at offset + inserted length
+      // Helper: focus caret after DOM update
+      const setCaretInList = (idx: number, off: number) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            const itemEl = document.querySelector<HTMLElement>(
+              `[data-id="${id}"] [data-item-index="${idx}"]`,
+            );
+            if (!itemEl) return;
+            editorRef.current?.focus();
+            setCaret(itemEl, off);
+            setSelectedBlock(id);
+          });
+        });
+      };
+
+      // ── insertText ───────────────────────────────────────────────
       if (event.inputType === "insertText" && event.data) {
         event.preventDefault();
 
-        // Detect "/" on empty block → open slash menu
-        if (event.data === "/") {
-          const block = blocks.find((b) => b.id === id);
+        // "/" on empty non-list block → slash menu
+        if (!isList && event.data === "/") {
           const isEmpty =
             !block?.content[0]?.text ||
             block.content.every((n) => n.text === "");
@@ -137,70 +170,193 @@ export default function Editor() {
         const data = event.data;
         const nextOffset = offset + data.length;
 
-        updateBlock(id, (block) => ({
-          content: insertText(block.content, offset, data),
-        }));
-
-        requestAnimationFrame(() => {
-          const freshElem = document.querySelector<HTMLElement>(
-            `[data-id="${id}"]`,
-          );
-          if (!freshElem) return;
-          setCaret(freshElem, nextOffset);
-        });
+        if (isList) {
+          updateBlock(id, (b) => ({
+            items: (b.items ?? []).map((item, i) =>
+              i === itemIndex ? insertText(item, offset, data) : item,
+            ),
+          }));
+          setCaretInList(itemIndex, nextOffset);
+        } else {
+          updateBlock(id, (b) => ({
+            content: insertText(b.content, offset, data),
+          }));
+          requestAnimationFrame(() => {
+            const freshElem = document.querySelector<HTMLElement>(
+              `[data-id="${id}"]`,
+            );
+            if (!freshElem) return;
+            setCaret(freshElem, nextOffset);
+          });
+        }
 
         return;
       }
 
-      // shift+enter — restore caret after the inserted \n
+      // ── insertLineBreak (shift+enter) ────────────────────────────
       if (event.inputType === "insertLineBreak") {
         event.preventDefault();
 
-        updateBlock(id, (block) => ({
-          content: insertText(block.content, offset, "\n"),
-        }));
-
-        requestAnimationFrame(() => {
-          const freshElem = document.querySelector<HTMLElement>(
-            `[data-id="${id}"]`,
-          );
-          if (!freshElem) return;
-          setCaret(freshElem, offset + 1);
-        });
+        if (isList) {
+          updateBlock(id, (b) => ({
+            items: (b.items ?? []).map((item, i) =>
+              i === itemIndex ? insertText(item, offset, "\n") : item,
+            ),
+          }));
+          setCaretInList(itemIndex, offset + 1);
+        } else {
+          updateBlock(id, (b) => ({
+            content: insertText(b.content, offset, "\n"),
+          }));
+          requestAnimationFrame(() => {
+            const freshElem = document.querySelector<HTMLElement>(
+              `[data-id="${id}"]`,
+            );
+            if (!freshElem) return;
+            setCaret(freshElem, offset + 1);
+          });
+        }
 
         return;
       }
 
-      // enter — new block, focus its start
+      // ── insertParagraph (enter) ──────────────────────────────────
       if (event.inputType === "insertParagraph") {
         event.preventDefault();
 
+        if (isList) {
+          const currentItems = block?.items ?? [];
+          const isEmpty =
+            currentItems[itemIndex]?.every((n) => !n.text) ?? true;
+
+          // Empty last item → exit list (convert to paragraph below)
+          if (isEmpty && itemIndex === currentItems.length - 1) {
+            if (currentItems.length === 1) {
+              // Only item: convert whole block to paragraph
+              updateBlock(id, { type: "p", content: [{ text: "" }] });
+              requestAnimationFrame(() => {
+                const freshElem = document.querySelector<HTMLElement>(
+                  `[data-id="${id}"]`,
+                );
+                if (!freshElem) return;
+                setCaret(freshElem, 0);
+                setSelectedBlock(id);
+              });
+            } else {
+              // Remove last empty item, add p block after
+              updateBlock(id, (b) => ({
+                items: (b.items ?? []).slice(0, itemIndex),
+              }));
+              const newBlock = insertAfter(id, {
+                type: "p",
+                content: [{ text: "" }],
+              });
+              requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                  const newElem = document.querySelector<HTMLElement>(
+                    `[data-id="${newBlock.id}"]`,
+                  );
+                  if (!newElem) return;
+                  editorRef.current?.focus();
+                  setCaret(newElem, 0);
+                  setSelectedBlock(newBlock.id);
+                });
+              });
+            }
+            return;
+          }
+
+          // Insert new empty item after current
+          const newItemIdx = itemIndex + 1;
+          updateBlock(id, (b) => ({
+            items: [
+              ...(b.items ?? []).slice(0, newItemIdx),
+              [{ text: "" }],
+              ...(b.items ?? []).slice(newItemIdx),
+            ],
+          }));
+          setCaretInList(newItemIdx, 0);
+          return;
+        }
+
+        // Non-list: insert paragraph after
         const newBlock = insertAfter(id, {
           type: "p",
           content: [{ text: "" }],
         });
-
         requestAnimationFrame(() => {
-          const newElem = document.querySelector<HTMLElement>(
-            `[data-id="${newBlock.id}"]`,
-          );
-          if (!newElem) return;
-          setCaret(newElem, 0);
-          setSelectedBlock(newBlock.id);
+          requestAnimationFrame(() => {
+            const newElem = document.querySelector<HTMLElement>(
+              `[data-id="${newBlock.id}"]`,
+            );
+            if (!newElem) return;
+            editorRef.current?.focus();
+            setCaret(newElem, 0);
+            setSelectedBlock(newBlock.id);
+          });
         });
 
         return;
       }
 
-      // backspace/delete
+      // ── deleteContentBackward / deleteContentForward ─────────────
       if (
         event.inputType === "deleteContentBackward" ||
         event.inputType === "deleteContentForward"
       ) {
         event.preventDefault();
 
-        // non-collapsed selection — delete range (single or multi-block)
+        // Non-collapsed selection
         if (!range.collapsed) {
+          if (isList) {
+            const endAnchorNode =
+              range.endContainer.nodeType === Node.TEXT_NODE
+                ? range.endContainer.parentElement
+                : (range.endContainer as Element);
+            const endItemEl =
+              endAnchorNode?.closest<HTMLElement>("[data-item-index]");
+            const endItemIndex = endItemEl
+              ? parseInt(endItemEl.dataset.itemIndex ?? "0", 10)
+              : itemIndex;
+            const endOff = getOffsetWithBreaks(
+              endItemEl ?? offsetRoot,
+              range.endContainer,
+              range.endOffset,
+            );
+
+            if (endItemIndex === itemIndex) {
+              // Same item
+              updateBlock(id, (b) => ({
+                items: (b.items ?? []).map((item, i) =>
+                  i === itemIndex ? deleteRange(item, offset, endOff) : item,
+                ),
+              }));
+              setCaretInList(itemIndex, offset);
+            } else {
+              // Cross-item: merge head of start + tail of end, remove in-between
+              updateBlock(id, (b) => {
+                const bItems = b.items ?? [];
+                const head = deleteRange(
+                  bItems[itemIndex],
+                  offset,
+                  Number.MAX_SAFE_INTEGER,
+                );
+                const tail = deleteRange(bItems[endItemIndex], 0, endOff);
+                const merged = mergeNodes([...head, ...tail]);
+                return {
+                  items: [
+                    ...bItems.slice(0, itemIndex),
+                    merged,
+                    ...bItems.slice(endItemIndex + 1),
+                  ],
+                };
+              });
+              setCaretInList(itemIndex, offset);
+            }
+            return;
+          }
+
+          // Non-list: existing multi-block delete
           const startBlockElem = (
             range.startContainer.nodeType === Node.ELEMENT_NODE
               ? (range.startContainer as Element)
@@ -229,9 +385,8 @@ export default function Editor() {
           if (!startId) return;
 
           if (startBlockElem === endBlockElem) {
-            // Same block
-            updateBlock(startId, (block) => ({
-              content: deleteRange(block.content, startOff, endOff),
+            updateBlock(startId, (b) => ({
+              content: deleteRange(b.content, startOff, endOff),
             }));
             requestAnimationFrame(() => {
               const freshElem = document.querySelector<HTMLElement>(
@@ -243,7 +398,6 @@ export default function Editor() {
             return;
           }
 
-          // Multi-block: keep head of start block + tail of end block, remove in-between
           const endId = endBlockElem.dataset.id;
           if (!endId) return;
           const startBlock = blocks.find((b) => b.id === startId);
@@ -278,7 +432,123 @@ export default function Editor() {
           return;
         }
 
-        // empty block — focus previous before removing
+        // ── Collapsed selection ──────────────────────────────────
+        if (isList) {
+          const currentItems = block?.items ?? [];
+
+          if (event.inputType === "deleteContentBackward") {
+            if (offset === 0) {
+              if (itemIndex === 0) {
+                // Start of first item: convert list to p (keep first item content)
+                const firstContent = currentItems[0];
+                if (currentItems.length === 1) {
+                  updateBlock(id, {
+                    type: "p",
+                    content: firstContent,
+                  });
+                } else {
+                  // First item → p, rest stay as list
+                  updateBlock(id, (b) => ({
+                    items: (b.items ?? []).slice(1),
+                  }));
+                  insertAfter(id, {
+                    type: "p",
+                    content: firstContent,
+                  });
+                  // Focus the first item of the updated list
+                  requestAnimationFrame(() => {
+                    const itemEl = document.querySelector<HTMLElement>(
+                      `[data-id="${id}"] [data-item-index="0"]`,
+                    );
+                    if (!itemEl) return;
+                    setCaret(itemEl, 0);
+                    setSelectedBlock(id);
+                  });
+                  return;
+                }
+                requestAnimationFrame(() => {
+                  const freshElem = document.querySelector<HTMLElement>(
+                    `[data-id="${id}"]`,
+                  );
+                  if (!freshElem) return;
+                  setCaret(freshElem, 0);
+                  setSelectedBlock(id);
+                });
+              } else {
+                // Merge into previous item
+                const prevItem = currentItems[itemIndex - 1];
+                const prevLen = prevItem.reduce(
+                  (acc, n) => acc + n.text.length,
+                  0,
+                );
+                const targetIdx = itemIndex - 1;
+                updateBlock(id, (b) => {
+                  const bItems = b.items ?? [];
+                  return {
+                    items: bItems
+                      .map((item, i) =>
+                        i === targetIdx
+                          ? mergeNodes([...item, ...bItems[itemIndex]])
+                          : item,
+                      )
+                      .filter((_, i) => i !== itemIndex),
+                  };
+                });
+                setCaretInList(targetIdx, prevLen);
+              }
+              return;
+            }
+
+            // Normal backward delete
+            const nextOffset = Math.max(0, offset - 1);
+            updateBlock(id, (b) => ({
+              items: (b.items ?? []).map((item, i) =>
+                i === itemIndex ? deleteBackward(item, offset) : item,
+              ),
+            }));
+            setCaretInList(itemIndex, nextOffset);
+            return;
+          }
+
+          if (event.inputType === "deleteContentForward") {
+            const itemLen =
+              currentItems[itemIndex]?.reduce(
+                (acc, n) => acc + n.text.length,
+                0,
+              ) ?? 0;
+            if (offset >= itemLen) {
+              // At end of item: merge with next item
+              if (itemIndex < currentItems.length - 1) {
+                updateBlock(id, (b) => {
+                  const bItems = b.items ?? [];
+                  return {
+                    items: bItems
+                      .map((item, i) =>
+                        i === itemIndex
+                          ? mergeNodes([...item, ...bItems[itemIndex + 1]])
+                          : item,
+                      )
+                      .filter((_, i) => i !== itemIndex + 1),
+                  };
+                });
+                setCaretInList(itemIndex, offset);
+              }
+              return;
+            }
+            updateBlock(id, (b) => ({
+              items: (b.items ?? []).map((item, i) =>
+                i === itemIndex ? deleteRange(item, offset, offset + 1) : item,
+              ),
+            }));
+            setCaretInList(itemIndex, offset);
+            return;
+          }
+
+          return;
+        }
+
+        // ── Non-list collapsed delete ────────────────────────────
+        // Empty block: convert list→p or focus previous then remove
         if ((elem.textContent ?? "") === "") {
           const currentIndex = blocks.findIndex((b) => b.id === id);
           const prevBlock = blocks[currentIndex - 1];
@@ -300,12 +570,12 @@ export default function Editor() {
           return;
         }
 
-        // normal backspace — delete one char before caret
+        // Normal backspace
         if (event.inputType === "deleteContentBackward") {
           const nextOffset = Math.max(0, offset - 1);
 
-          updateBlock(id, (block) => ({
-            content: deleteBackward(block.content, offset),
+          updateBlock(id, (b) => ({
+            content: deleteBackward(b.content, offset),
           }));
 
           requestAnimationFrame(() => {
@@ -317,14 +587,10 @@ export default function Editor() {
           });
         }
 
-        // forward delete — delete char at caret position
+        // Forward delete
         if (event.inputType === "deleteContentForward") {
-          const block = blocks.find((b) => b.id === id);
-          if (!block) return;
-          const totalLen = block.content.reduce(
-            (acc, n) => acc + n.text.length,
-            0,
-          );
+          const totalLen =
+            block?.content.reduce((acc, n) => acc + n.text.length, 0) ?? 0;
           if (offset >= totalLen) return;
 
           updateBlock(id, (b) => ({
@@ -416,11 +682,24 @@ export default function Editor() {
     const elem = editorRef.current;
     if (!elem) return;
 
+    const handleClick = (e: MouseEvent) => {
+      const anchor = (e.target as HTMLElement).closest<HTMLAnchorElement>(
+        "a[href]",
+      );
+      if (!anchor) return;
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        window.open(anchor.href, "_blank", "noopener,noreferrer");
+      }
+    };
+
     elem.addEventListener("beforeinput", handleBeforeInput);
     elem.addEventListener("paste", handlePaste);
+    elem.addEventListener("click", handleClick);
     return () => {
       elem.removeEventListener("beforeinput", handleBeforeInput);
       elem.removeEventListener("paste", handlePaste);
+      elem.removeEventListener("click", handleClick);
     };
   }, [handleBeforeInput, handlePaste]);
 

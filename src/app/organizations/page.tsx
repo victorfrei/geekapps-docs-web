@@ -1,75 +1,49 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
-import { gsap } from "gsap";
-import { ArrowRightIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
-import { organizations, type Organization } from "@/lib/mock-data";
+import {
+  BookmarkIcon,
+  FolderIcon,
+  PlusIcon,
+  SearchIcon,
+  XIcon,
+} from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useRef, useState } from "react";
+import { ChecklistItem } from "@/components/dashboard/ChecklistItem";
+import { CreateCard } from "@/components/dashboard/CreateCard";
+import { FloatingBar } from "@/components/dashboard/FloatingBar";
+import { OrgCard } from "@/components/dashboard/OrgCard";
+import { SectionHeading } from "@/components/dashboard/SectionHeading";
+import { Sidebar } from "@/components/dashboard/Sidebar";
+import { SpaceCard } from "@/components/dashboard/SpaceCard";
+import { type Organization, organizations } from "@/lib/mock-data";
 
-type Org = Organization;
+// ─── Shared input / label classes ──────────────────────────────────────────────
+const INPUT =
+  "w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-[13px] text-gray-900 placeholder-gray-400 outline-none transition-colors focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 dark:border-white/8 dark:bg-white/4 dark:text-white dark:placeholder-white/20 dark:focus:border-white/15 dark:focus:ring-0";
+const LABEL =
+  "mb-1.5 block text-[11px] uppercase tracking-wider text-gray-400 dark:text-white/30";
 
-// ─── Row ───────────────────────────────────────────────────────────────────────
-function OrgRow({ org, index }: { org: Org; index: number }) {
-  const totalRoutes = org.projects.reduce(
-    (projectTotal, project) =>
-      projectTotal +
-      project.versions.reduce(
-        (versionTotal, version) =>
-          versionTotal +
-          version.pages.reduce(
-            (pageTotal, page) => pageTotal + page.routes.length,
-            0,
-          ),
-        0,
-      ),
-    0,
-  );
-
-  return (
-    <motion.a
-      href={`/organizations/${org.id}`}
-      layout
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -4 }}
-      transition={{ duration: 0.25, delay: index * 0.04 }}
-      className="group flex items-center gap-4 rounded-xl border border-transparent px-4 py-3.5 transition-colors duration-150 hover:border-white/[0.06] hover:bg-white/[0.03] lg:px-5"
-    >
-      {/* Name */}
-      <span className="flex-1 truncate text-[15px] font-medium text-white">
-        {org.name}
-      </span>
-
-      {/* Metadata — only on hover, desktop */}
-      <span className="hidden font-mono text-xs text-white/20 transition-opacity duration-200 group-hover:opacity-100 sm:block sm:opacity-0">
-        {org.projects.length}p · {totalRoutes}r
-      </span>
-
-      <ArrowRightIcon className="size-3.5 shrink-0 text-white/15 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-white/50" />
-    </motion.a>
-  );
-}
-
-// ─── Create modal ──────────────────────────────────────────────────────────────
+// ─── Create org modal ──────────────────────────────────────────────────────────
 function CreateOrgModal({
   onCreate,
   onClose,
 }: {
-  onCreate: (org: Org) => void;
+  onCreate: (org: Organization) => void;
   onClose: () => void;
 }) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
-
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
-    const slug = name.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+    const slug = name
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, "-")
+      .replace(/[^a-z0-9-]/g, "");
     onCreate({
       id: `org-${slug}-${Date.now()}`,
       name: name.trim(),
@@ -81,48 +55,70 @@ function CreateOrgModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <button
+        type="button"
+        aria-label="Fechar modal"
+        className="absolute inset-0 bg-black/20 backdrop-blur-sm dark:bg-black/50"
+        onClick={onClose}
+      />
       <motion.div
-        initial={{ opacity: 0, scale: 0.96, y: 6 }}
+        initial={{ opacity: 0, scale: 0.97, y: 4 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96, y: 6 }}
+        exit={{ opacity: 0, scale: 0.97, y: 4 }}
         transition={{ duration: 0.15 }}
-        className="relative w-full max-w-sm rounded-2xl border border-white/10 bg-[#141415] p-6 shadow-2xl mx-4"
+        className="relative mx-4 w-full max-w-sm rounded-2xl border border-gray-200 bg-white p-6 shadow-xl dark:border-white/10 dark:bg-[#141415]"
       >
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-[15px] font-medium text-white">Nova organização</h2>
-          <button type="button" onClick={onClose} className="text-white/30 hover:text-white/70 transition-colors">
+        <div className="mb-5 flex items-center justify-between">
+          <h2 className="text-[15px] font-semibold text-gray-900 dark:text-white">
+            Nova organização
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-gray-400 transition-colors hover:text-gray-600 dark:text-white/30 dark:hover:text-white/70"
+          >
             <XIcon className="size-4" />
           </button>
         </div>
+
         <form onSubmit={submit} className="space-y-3">
           <div>
-            <label className="block text-[11px] text-white/30 mb-1.5 uppercase tracking-wider">Nome</label>
+            <label htmlFor="org-name" className={LABEL}>
+              Nome
+            </label>
             <input
+              id="org-name"
               ref={inputRef}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Minha Organização"
-              className="w-full rounded-lg border border-white/8 bg-white/4 px-3 py-2.5 text-[13px] text-white placeholder-white/20 outline-none focus:border-white/15 transition-colors"
+              className={INPUT}
             />
           </div>
           <div>
-            <label className="block text-[11px] text-white/30 mb-1.5 uppercase tracking-wider">Descrição</label>
+            <label htmlFor="org-desc" className={LABEL}>
+              Descrição
+            </label>
             <input
+              id="org-desc"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Opcional"
-              className="w-full rounded-lg border border-white/8 bg-white/4 px-3 py-2.5 text-[13px] text-white placeholder-white/20 outline-none focus:border-white/15 transition-colors"
+              className={INPUT}
             />
           </div>
-          <div className="flex gap-2 justify-end pt-2">
-            <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-[12px] text-white/40 hover:text-white/70 transition-colors">
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg px-4 py-2 text-[12px] text-gray-400 transition-colors hover:text-gray-600 dark:text-white/30 dark:hover:text-white/60"
+            >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={!name.trim()}
-              className="px-4 py-2 rounded-lg text-[12px] font-medium bg-white text-black hover:opacity-90 transition-opacity disabled:opacity-30"
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-[12px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-30"
             >
               Criar
             </button>
@@ -135,42 +131,12 @@ function CreateOrgModal({
 
 // ─── Page ──────────────────────────────────────────────────────────────────────
 export default function OrganizationsPage() {
-  const [orgs, setOrgs] = useState<Org[]>(organizations);
-  const [query, setQuery] = useState("");
+  const [orgs, setOrgs] = useState<Organization[]>(organizations);
   const [creating, setCreating] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const filtered = orgs.filter(
-    (o) =>
-      o.name.toLowerCase().includes(query.toLowerCase()) ||
-      o.slug.toLowerCase().includes(query.toLowerCase()),
-  );
-
-  // Focus search on mount + keyboard shortcut
-  useEffect(() => {
-    inputRef.current?.focus();
-
-    function onKey(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-        e.preventDefault();
-        inputRef.current?.focus();
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  // Entry animation
-  useEffect(() => {
-    gsap.fromTo(
-      "[data-entry]",
-      { opacity: 0, y: 12 },
-      { opacity: 1, y: 0, duration: 0.5, stagger: 0.07, ease: "power3.out" },
-    );
-  }, []);
+  const [showGetStarted, setShowGetStarted] = useState(true);
 
   return (
-    <div className="min-h-screen bg-[#0a0a0b] antialiased">
+    <div className="flex min-h-screen bg-white dark:bg-[#0a0a0b]">
       <AnimatePresence>
         {creating && (
           <CreateOrgModal
@@ -183,86 +149,130 @@ export default function OrganizationsPage() {
         )}
       </AnimatePresence>
 
-      <div className="mx-auto max-w-md px-4 py-24 lg:py-32">
-        {/* ── Header ──────────────────────────────────────────────────────────── */}
-        <div data-entry className="mb-8 opacity-0 flex items-start justify-between">
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/20">
-              Workspace
-            </p>
-            <h1 className="mt-3 text-2xl font-light tracking-tight text-white">
-              Qual organização?
+      <Sidebar />
+
+      <main className="ml-12 flex-1 overflow-y-auto pb-28">
+        <div className="mx-auto max-w-5xl px-10 py-8">
+          {/* ── Header ─────────────────────────────────────────────────────── */}
+          <header className="mb-8 flex items-center justify-between">
+            <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+              <span aria-hidden>🌤️</span>
+              <span>Bom dia, Sam Lee</span>
             </h1>
-          </div>
-          <button
-            type="button"
-            onClick={() => setCreating(true)}
-            className="mt-4 flex items-center gap-1.5 rounded-lg border border-white/8 bg-white/4 px-3 py-2 text-[12px] text-white/50 hover:text-white/80 hover:bg-white/6 transition-colors"
-          >
-            <PlusIcon className="size-3.5" />
-            Nova
-          </button>
-        </div>
-
-        {/* ── Search ──────────────────────────────────────────────────────────── */}
-        <div data-entry className="relative mb-2 opacity-0">
-          <SearchIcon className="absolute left-4 top-1/2 size-3.5 -translate-y-1/2 text-white/20" />
-          <input
-            ref={inputRef}
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar organização..."
-            className="w-full rounded-xl border border-white/[0.07] bg-white/[0.03] py-3 pl-10 pr-14 text-sm text-white placeholder-white/20 outline-none transition-colors duration-150 focus:border-white/[0.12] focus:bg-white/[0.05]"
-          />
-          <kbd className="absolute right-4 top-1/2 -translate-y-1/2 rounded-md border border-white/[0.08] px-1.5 py-0.5 font-mono text-[10px] text-white/15">
-            ⌘K
-          </kbd>
-        </div>
-
-        {/* ── List ────────────────────────────────────────────────────────────── */}
-        <div data-entry className="-mx-4 opacity-0 lg:-mx-5">
-          <AnimatePresence mode="popLayout">
-            {filtered.length > 0 ? (
-              filtered.map((org, i) => (
-                <OrgRow key={org.id} org={org} index={i} />
-              ))
-            ) : query ? (
-              <motion.p
-                key="empty"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="px-4 py-8 text-center text-sm text-white/25"
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-sm font-medium text-indigo-600 transition-colors hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-400 dark:hover:bg-indigo-500/20"
               >
-                Nenhuma organização encontrada.
-              </motion.p>
-            ) : (
-              <motion.button
-                key="create-first"
+                Upgrade
+              </button>
+              <button
                 type="button"
                 onClick={() => setCreating(true)}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="w-full flex items-center justify-center gap-2 rounded-xl border border-dashed border-white/10 py-8 text-[13px] text-white/25 hover:text-white/50 hover:border-white/20 transition-colors"
+                title="Nova organização"
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white transition-colors hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400"
               >
                 <PlusIcon className="size-4" />
-                Criar primeira organização
-              </motion.button>
+              </button>
+            </div>
+          </header>
+
+          {/* ── Search ─────────────────────────────────────────────────────── */}
+          <div className="relative mb-8">
+            <SearchIcon className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-gray-400 dark:text-white/25" />
+            <input
+              type="text"
+              placeholder="What are you looking for?"
+              className="w-full rounded-xl border border-gray-200 bg-white py-3 pl-11 pr-4 text-sm text-gray-900 placeholder-gray-400 outline-none transition-colors focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 dark:border-white/8 dark:bg-white/[0.03] dark:text-white dark:placeholder-white/20 dark:focus:border-white/15 dark:focus:ring-0"
+            />
+          </div>
+
+          {/* ── Get started ────────────────────────────────────────────────── */}
+          <AnimatePresence>
+            {showGetStarted && (
+              <motion.section
+                key="get-started"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.2 }}
+                className="mb-10 overflow-hidden"
+              >
+                <div className="mb-3 flex items-center gap-3">
+                  <h2 className="text-sm font-semibold text-gray-900 dark:text-white">
+                    Get started
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setShowGetStarted(false)}
+                    className="rounded-md border border-gray-200 px-2.5 py-1 text-xs text-gray-500 transition-colors hover:bg-gray-50 dark:border-white/8 dark:text-white/30 dark:hover:bg-white/5"
+                  >
+                    Don't show again
+                  </button>
+                </div>
+                <div className="space-y-0.5">
+                  <ChecklistItem>
+                    Create your first note{" "}
+                    <span className="ml-1" aria-hidden>
+                      🗒
+                    </span>
+                  </ChecklistItem>
+                  <ChecklistItem>
+                    Ask your{" "}
+                    <span className="mx-1" aria-hidden>
+                      🤖
+                    </span>{" "}
+                    AI assistant about any file/note, or to brainstorm with you
+                  </ChecklistItem>
+                  <ChecklistItem>
+                    <span className="flex items-center gap-1.5">
+                      <span aria-hidden>🍎 ☁️ 🌐 🪟</span>
+                      <span>Get the Fabric apps and browser extensions</span>
+                    </span>
+                  </ChecklistItem>
+                </div>
+              </motion.section>
             )}
           </AnimatePresence>
-        </div>
 
-        {/* ── Footer count ────────────────────────────────────────────────────── */}
-        <div data-entry className="mt-6 opacity-0">
-          <p className="font-mono text-[11px] text-white/15">
-            {filtered.length === orgs.length
-              ? `${orgs.length} organizações`
-              : `${filtered.length} de ${orgs.length}`}
-          </p>
+          {/* ── Organizations ───────────────────────────────────────────────── */}
+          <section className="mb-10">
+            <div className="mb-4">
+              <SectionHeading label="Organizações" />
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              {orgs.map((org, i) => (
+                <OrgCard key={org.id} org={org} index={i} />
+              ))}
+              <CreateCard
+                label="Criar organização"
+                onClick={() => setCreating(true)}
+              />
+            </div>
+          </section>
+
+          {/* ── Recent spaces ───────────────────────────────────────────────── */}
+          <section>
+            <div className="mb-4">
+              <SectionHeading label="Espaços recentes" />
+            </div>
+            <div className="flex gap-3">
+              <SpaceCard
+                label="Inbox"
+                icon={BookmarkIcon}
+                bgClass="bg-purple-500"
+              />
+              <SpaceCard
+                label="Example space"
+                icon={FolderIcon}
+                bgClass="bg-blue-500"
+              />
+            </div>
+          </section>
         </div>
-      </div>
+      </main>
+
+      <FloatingBar />
     </div>
   );
 }

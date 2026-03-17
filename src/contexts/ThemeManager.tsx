@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
 type ThemeContextType = {
   mode: "light" | "dark";
@@ -12,14 +12,25 @@ const ThemeContext = createContext<ThemeContextType | null>(null);
 const ThemeManagerProvider = ({ children }: { children: React.ReactNode }) => {
   const [mode, setMode] = useState<"light" | "dark">("light");
 
-  const SetMode = (mode: "light" | "dark") => {
-    setMode(mode);
+  useEffect(() => {
+    const savedMode = localStorage.getItem("theme") as "dark" | "light" | null;
+    if (!savedMode) return;
+    console.log(savedMode);
 
+    setMode(savedMode);
+  }, []);
+
+  useEffect(() => {
     if (mode === "dark") {
       document.documentElement.classList.add("dark");
     } else {
       document.documentElement.classList.remove("dark");
     }
+  }, [mode]);
+
+  const SetMode = (mode: "light" | "dark") => {
+    setMode(mode);
+    localStorage.setItem("theme", mode);
   };
 
   return (

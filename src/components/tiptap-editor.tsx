@@ -70,19 +70,31 @@ function BubbleMenuPortal({ editor }: { editor: Editor }) {
   useEffect(() => {
     function update() {
       const { selection } = editor.state;
-      if (selection.empty) { setPos(null); return; }
+      if (selection.empty) {
+        setPos(null);
+        return;
+      }
       // Don't show on atom nodes
       if (
         editor.isActive("endpointBlock") ||
         editor.isActive("apiTableBlock") ||
         editor.isActive("responseBlock")
-      ) { setPos(null); return; }
+      ) {
+        setPos(null);
+        return;
+      }
 
       const domSel = window.getSelection();
-      if (!domSel || domSel.rangeCount === 0) { setPos(null); return; }
+      if (!domSel || domSel.rangeCount === 0) {
+        setPos(null);
+        return;
+      }
       const range = domSel.getRangeAt(0);
       const rect = range.getBoundingClientRect();
-      if (!rect.width) { setPos(null); return; }
+      if (!rect.width) {
+        setPos(null);
+        return;
+      }
       setPos({ top: rect.top - 44, left: rect.left });
     }
 
@@ -97,29 +109,57 @@ function BubbleMenuPortal({ editor }: { editor: Editor }) {
   if (!pos) return null;
 
   const e = editor;
-  const b = (label: string, title: string, active: boolean, onClick: () => void) => (
+  const b = (
+    label: string,
+    title: string,
+    active: boolean,
+    onClick: () => void,
+  ) => (
     <button
       key={label}
       type="button"
       title={title}
-      onMouseDown={(ev) => { ev.preventDefault(); onClick(); }}
+      onMouseDown={(ev) => {
+        ev.preventDefault();
+        onClick();
+      }}
       style={menuBtn(active)}
-    >{label}</button>
+    >
+      {label}
+    </button>
   );
 
   return (
     <div style={{ ...MENU_WRAP, top: pos.top, left: pos.left }}>
-      {b("B", "Negrito", e.isActive("bold"), () => e.chain().focus().toggleBold().run())}
-      {b("I", "Itálico", e.isActive("italic"), () => e.chain().focus().toggleItalic().run())}
-      {b("S̶", "Tachado", e.isActive("strike"), () => e.chain().focus().toggleStrike().run())}
-      {b("</>", "Código inline", e.isActive("code"), () => e.chain().focus().toggleCode().run())}
+      {b("B", "Negrito", e.isActive("bold"), () =>
+        e.chain().focus().toggleBold().run(),
+      )}
+      {b("I", "Itálico", e.isActive("italic"), () =>
+        e.chain().focus().toggleItalic().run(),
+      )}
+      {b("S̶", "Tachado", e.isActive("strike"), () =>
+        e.chain().focus().toggleStrike().run(),
+      )}
+      {b("</>", "Código inline", e.isActive("code"), () =>
+        e.chain().focus().toggleCode().run(),
+      )}
       <div style={DIVIDER} />
-      {b("H1", "Título 1", e.isActive("heading", { level: 1 }), () => e.chain().focus().toggleHeading({ level: 1 }).run())}
-      {b("H2", "Título 2", e.isActive("heading", { level: 2 }), () => e.chain().focus().toggleHeading({ level: 2 }).run())}
-      {b("H3", "Título 3", e.isActive("heading", { level: 3 }), () => e.chain().focus().toggleHeading({ level: 3 }).run())}
+      {b("H1", "Título 1", e.isActive("heading", { level: 1 }), () =>
+        e.chain().focus().toggleHeading({ level: 1 }).run(),
+      )}
+      {b("H2", "Título 2", e.isActive("heading", { level: 2 }), () =>
+        e.chain().focus().toggleHeading({ level: 2 }).run(),
+      )}
+      {b("H3", "Título 3", e.isActive("heading", { level: 3 }), () =>
+        e.chain().focus().toggleHeading({ level: 3 }).run(),
+      )}
       <div style={DIVIDER} />
-      {b("•", "Lista", e.isActive("bulletList"), () => e.chain().focus().toggleBulletList().run())}
-      {b("❝", "Citação", e.isActive("blockquote"), () => e.chain().focus().toggleBlockquote().run())}
+      {b("•", "Lista", e.isActive("bulletList"), () =>
+        e.chain().focus().toggleBulletList().run(),
+      )}
+      {b("❝", "Citação", e.isActive("blockquote"), () =>
+        e.chain().focus().toggleBlockquote().run(),
+      )}
     </div>
   );
 }
@@ -135,31 +175,54 @@ function BlockHandlePortal({ editor }: { editor: Editor }) {
     function update() {
       const { selection, doc } = editor.state;
       const { $from, empty } = selection;
-      if (!empty) { setPos(null); setShowMenu(false); return; }
+      if (!empty) {
+        setPos(null);
+        setShowMenu(false);
+        return;
+      }
 
       const isEmptyParagraph =
         $from.parent.type.name === "paragraph" && $from.parent.childCount === 0;
 
-      if (!isEmptyParagraph) { setPos(null); setShowMenu(false); return; }
+      if (!isEmptyParagraph) {
+        setPos(null);
+        setShowMenu(false);
+        return;
+      }
 
       // Find DOM node for current block
-      const domNode = editor.view.domAtPos($from.pos - 1 < 0 ? 0 : $from.pos)?.node as HTMLElement | null;
-      const block = domNode?.closest?.("[data-node-view-wrapper], p, h1, h2, h3, li") ?? domNode;
-      if (!block) { setPos(null); return; }
+      const domNode = editor.view.domAtPos($from.pos - 1 < 0 ? 0 : $from.pos)
+        ?.node as HTMLElement | null;
+      const block =
+        domNode?.closest?.("[data-node-view-wrapper], p, h1, h2, h3, li") ??
+        domNode;
+      if (!block) {
+        setPos(null);
+        return;
+      }
 
       const rect = (block as HTMLElement).getBoundingClientRect?.();
-      if (!rect) { setPos(null); return; }
+      if (!rect) {
+        setPos(null);
+        return;
+      }
 
       setPos({ top: rect.top + rect.height / 2 - 10, left: rect.left - 52 });
     }
 
     editor.on("selectionUpdate", update);
     editor.on("focus", update);
-    editor.on("blur", () => { setPos(null); setShowMenu(false); });
+    editor.on("blur", () => {
+      setPos(null);
+      setShowMenu(false);
+    });
     return () => {
       editor.off("selectionUpdate", update);
       editor.off("focus", update);
-      editor.off("blur", () => { setPos(null); setShowMenu(false); });
+      editor.off("blur", () => {
+        setPos(null);
+        setShowMenu(false);
+      });
     };
   }, [editor]);
 
@@ -176,23 +239,84 @@ function BlockHandlePortal({ editor }: { editor: Editor }) {
   if (!pos) return null;
 
   const QUICK: { label: string; action: () => void }[] = [
-    { label: "⚡ Endpoint", action: () => editor.chain().focus().insertContent({ type: "endpointBlock", attrs: { method: "GET", path: "", summary: "" } }).run() },
-    { label: "📤 Response", action: () => editor.chain().focus().insertContent({ type: "responseBlock", attrs: { statusCode: 200, description: "", bodyRaw: "" } }).run() },
-    { label: "🗂 Headers", action: () => editor.chain().focus().insertContent({ type: "apiTableBlock", attrs: { tableType: "headers", rowsJson: "[]" } }).run() },
-    { label: "⬛ Tabela", action: () => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
-    { label: "{ } Código", action: () => editor.chain().focus().setCodeBlock().run() },
-    { label: "✓ Checklist", action: () => editor.chain().focus().toggleTaskList().run() },
+    {
+      label: "⚡ Endpoint",
+      action: () =>
+        editor
+          .chain()
+          .focus()
+          .insertContent({
+            type: "endpointBlock",
+            attrs: { method: "GET", path: "", summary: "" },
+          })
+          .run(),
+    },
+    {
+      label: "📤 Response",
+      action: () =>
+        editor
+          .chain()
+          .focus()
+          .insertContent({
+            type: "responseBlock",
+            attrs: { statusCode: 200, description: "", bodyRaw: "" },
+          })
+          .run(),
+    },
+    {
+      label: "🗂 Headers",
+      action: () =>
+        editor
+          .chain()
+          .focus()
+          .insertContent({
+            type: "apiTableBlock",
+            attrs: { tableType: "headers", rowsJson: "[]" },
+          })
+          .run(),
+    },
+    {
+      label: "⬛ Tabela",
+      action: () =>
+        editor
+          .chain()
+          .focus()
+          .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+          .run(),
+    },
+    {
+      label: "{ } Código",
+      action: () => editor.chain().focus().setCodeBlock().run(),
+    },
+    {
+      label: "✓ Checklist",
+      action: () => editor.chain().focus().toggleTaskList().run(),
+    },
   ];
 
   return (
     <div
       ref={wrapRef}
-      style={{ position: "fixed", top: pos.top, left: pos.left, zIndex: 40, display: "flex", alignItems: "center", gap: 4 }}
+      style={{
+        position: "fixed",
+        top: pos.top,
+        left: pos.left,
+        zIndex: 40,
+        display: "flex",
+        alignItems: "center",
+        gap: 4,
+      }}
     >
       {/* Drag handle */}
       <div
         title="Arrastar bloco"
-        style={{ color: "rgba(255,255,255,0.18)", fontSize: 15, cursor: "grab", userSelect: "none", lineHeight: 1 }}
+        style={{
+          color: "rgba(255,255,255,0.18)",
+          fontSize: 15,
+          cursor: "grab",
+          userSelect: "none",
+          lineHeight: 1,
+        }}
       >
         ⠿
       </div>
@@ -203,34 +327,66 @@ function BlockHandlePortal({ editor }: { editor: Editor }) {
         title="Inserir bloco"
         onClick={() => setShowMenu((v) => !v)}
         style={{
-          width: 20, height: 20, borderRadius: 4, border: "none",
-          background: showMenu ? "rgba(255,255,255,0.12)" : "rgba(255,255,255,0.07)",
-          color: "rgba(255,255,255,0.55)", cursor: "pointer",
-          fontSize: 15, lineHeight: 1,
-          display: "flex", alignItems: "center", justifyContent: "center",
+          width: 20,
+          height: 20,
+          borderRadius: 4,
+          border: "none",
+          background: showMenu
+            ? "rgba(255,255,255,0.12)"
+            : "rgba(255,255,255,0.07)",
+          color: "rgba(255,255,255,0.55)",
+          cursor: "pointer",
+          fontSize: 15,
+          lineHeight: 1,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
         }}
-      >+</button>
+      >
+        +
+      </button>
 
       {/* Quick-insert dropdown */}
       {showMenu && (
-        <div style={{
-          position: "absolute", top: "100%", left: 0, marginTop: 4,
-          background: "#111113", border: "1px solid rgba(255,255,255,0.09)",
-          borderRadius: 8, padding: 4, minWidth: 180,
-          boxShadow: "0 8px 24px rgba(0,0,0,0.55)", zIndex: 50,
-        }}>
+        <div
+          style={{
+            position: "absolute",
+            top: "100%",
+            left: 0,
+            marginTop: 4,
+            background: "#111113",
+            border: "1px solid rgba(255,255,255,0.09)",
+            borderRadius: 8,
+            padding: 4,
+            minWidth: 180,
+            boxShadow: "0 8px 24px rgba(0,0,0,0.55)",
+            zIndex: 50,
+          }}
+        >
           {QUICK.map((item) => (
             <button
               key={item.label}
               type="button"
-              onMouseDown={(e) => { e.preventDefault(); item.action(); setShowMenu(false); }}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                item.action();
+                setShowMenu(false);
+              }}
               style={{
-                display: "block", width: "100%", padding: "6px 10px",
-                textAlign: "left", background: "transparent", border: "none",
-                borderRadius: 5, cursor: "pointer", fontSize: 12,
+                display: "block",
+                width: "100%",
+                padding: "6px 10px",
+                textAlign: "left",
+                background: "transparent",
+                border: "none",
+                borderRadius: 5,
+                cursor: "pointer",
+                fontSize: 12,
                 color: "rgba(255,255,255,0.65)",
               }}
-            >{item.label}</button>
+            >
+              {item.label}
+            </button>
           ))}
         </div>
       )}
@@ -246,7 +402,11 @@ type TiptapEditorProps = {
   onUpdate: (json: TiptapDoc) => void;
 };
 
-export function TiptapEditor({ initialContent, activeRouteId, onUpdate }: TiptapEditorProps) {
+export function TiptapEditor({
+  initialContent,
+  activeRouteId,
+  onUpdate,
+}: TiptapEditorProps) {
   const activeRouteIdRef = useRef(activeRouteId);
   activeRouteIdRef.current = activeRouteId;
 

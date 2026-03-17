@@ -19,6 +19,7 @@ import {
   applyStyle,
   getOffsetWithBreaks,
   selectionHasStyle,
+  selectionHref,
   setCaret,
 } from "../Core/inline";
 import { ColorBtn } from "./ColorBtn";
@@ -51,7 +52,9 @@ export default function BubbleMenu() {
   const rootRef = useRef<HTMLDivElement>(null);
   // Keep a ref to blocks so the selection effect doesn't re-run during streaming
   const blocksRef = useRef(blocks);
-  useEffect(() => { blocksRef.current = blocks; }, [blocks]);
+  useEffect(() => {
+    blocksRef.current = blocks;
+  }, [blocks]);
   const savedRange = useRef<{ start: number; end: number } | null>(null);
 
   useEffect(() => {
@@ -105,6 +108,9 @@ export default function BubbleMenu() {
       styles.filter((s) => selectionHasStyle(block.content, start, end, s)),
     );
     setActiveStyles(active);
+    const href = selectionHref(block.content, start, end);
+    if (href) setLinkVal(href);
+    else setLinkVal("");
   }, [selectionRect, selectedBlock]);
 
   if (!selectionRect) return null;
@@ -112,8 +118,13 @@ export default function BubbleMenu() {
   const selectedBlockData = blocks.find((b) => b.id === selectedBlock);
   const isCodeBlock = selectedBlockData?.type === "code";
 
-  const top = selectionRect.top - 60;
-  const left = Math.max(10, Math.min(selectionRect.left - 10, window.innerWidth - 320));
+  // Flip above/below based on available space
+  const above = selectionRect.top - 50 < 10;
+  const top = above ? selectionRect.bottom + 8 : selectionRect.top - 60;
+  const left = Math.max(
+    10,
+    Math.min(selectionRect.left - 10, window.innerWidth - 320),
+  );
 
   const applyFormat = (format: InlineStyle) => {
     if (!selectedBlock) return;
@@ -215,6 +226,7 @@ export default function BubbleMenu() {
         <div className="relative flex items-center gap-0.5 px-1.5 rounded-full shadow-lg bg-background border border-border">
           {/* language picker */}
           <button
+            type="button"
             onMouseDown={(e) => {
               e.preventDefault();
               setOpenMenu((p) => (p === "lang" ? "none" : "lang"));
@@ -238,9 +250,12 @@ export default function BubbleMenu() {
           </ToolBtn>
         </div>
         {openMenu === "lang" && (
-          <div className="absolute left-0 top-[calc(100%+6px)] z-50 bg-popover border border-border rounded-xl p-1 min-w-36 max-h-60 overflow-y-auto shadow-xl">
+          <div
+            className={`absolute left-0 z-50 bg-popover border border-border rounded-xl p-1 min-w-36 max-h-60 overflow-y-auto shadow-xl ${above ? "bottom-[calc(100%+6px)]" : "top-[calc(100%+6px)]"}`}
+          >
             {LANGUAGES.map((lang) => (
               <button
+                type="button"
                 key={lang}
                 onMouseDown={(e) => {
                   e.preventDefault();
@@ -332,7 +347,10 @@ export default function BubbleMenu() {
         >
           <Code2 size={14} />
         </ToolBtn>
-        <ToolBtn active={openMenu === "link"} onClick={() => toggle("link")}>
+        <ToolBtn
+          active={openMenu === "link" || !!linkVal}
+          onClick={() => toggle("link")}
+        >
           <Link size={16} />
         </ToolBtn>
         <ColorBtn
@@ -348,6 +366,7 @@ export default function BubbleMenu() {
 
       {openMenu === "link" && (
         <LinkPanel
+          above={above}
           linkVal={linkVal}
           setLinkVal={(val) => {
             setLinkVal(val);
@@ -359,6 +378,7 @@ export default function BubbleMenu() {
 
       {openMenu === "color" && (
         <ColorPanel
+          above={above}
           textColor={textColor}
           setTextColor={(c) => {
             setTextColor(c);
@@ -372,7 +392,9 @@ export default function BubbleMenu() {
         />
       )}
 
-      {openMenu === "more" && <MoreMenu onClose={() => setOpenMenu("none")} />}
+      {openMenu === "more" && (
+        <MoreMenu above={above} onClose={() => setOpenMenu("none")} />
+      )}
     </div>
   );
 }

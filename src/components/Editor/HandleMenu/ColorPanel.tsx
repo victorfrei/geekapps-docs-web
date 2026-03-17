@@ -6,14 +6,19 @@ import { BLOCK_BG_COLORS, BLOCK_TEXT_COLORS } from "./colors";
 
 type Props = {
   blockId: string;
-  // fixed positioning: right edge of this panel = right edge of BlockMenu
-  // We pass the menu's left so we can compute left = menuLeft - panelWidth - gap
-  menuLeft: number;
+  subLeft?: number;
+  subRight?: number;
   top: number;
   onClose: () => void;
 };
 
-export function ColorPanel({ blockId, menuLeft, top, onClose }: Props) {
+export function ColorPanel({
+  blockId,
+  subLeft,
+  subRight,
+  top,
+  onClose,
+}: Props) {
   const { blocks, updateBlock } = useEditor();
   const block = blocks.find((b) => b.id === blockId);
   const [tab, setTab] = useState<"text" | "bg">("text");
@@ -24,16 +29,15 @@ export function ColorPanel({ blockId, menuLeft, top, onClose }: Props) {
   const swatches = tab === "text" ? BLOCK_TEXT_COLORS : BLOCK_BG_COLORS;
 
   return (
-    // position to the left of the BlockMenu (which is positioned via CSS `right`)
     <div
       role="menu"
       data-block-menu
       style={{
         position: "fixed",
         top,
-        right: menuLeft + 4, // menuLeft is window.innerWidth - rect.left + 8
+        ...(subLeft !== undefined ? { left: subLeft } : { right: subRight }),
       }}
-      className="z-[60] w-52 bg-popover border border-border rounded-xl shadow-xl p-2"
+      className="z-60 w-52 bg-popover border border-border rounded-xl shadow-xl p-2"
     >
       {/* tabs */}
       <div className="flex gap-1 bg-muted rounded-lg p-0.5 mb-2.5">

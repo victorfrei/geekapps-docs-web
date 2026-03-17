@@ -10,7 +10,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useEditor } from "@/contexts/EditorManager";
 import { ColorPanel } from "./ColorPanel";
 import { TurnIntoPanel } from "./TurnIntoPanel";
@@ -33,17 +33,61 @@ type SubPanel = "color" | "turn-into" | null;
 type Props = {
   blockId: string;
   top: number;
-  right: number;
+  anchorLeft: number;
+  anchorRight: number;
   onClose: () => void;
   onAskAi?: () => void;
 };
 
-export function BlockMenu({ blockId, top, right, onClose, onAskAi }: Props) {
+export function BlockMenu({
+  blockId,
+  top,
+  anchorLeft,
+  anchorRight,
+  onClose,
+  onAskAi,
+}: Props) {
   const { blocks, removeBlock, insertAfter } = useEditor();
   const block = blocks.find((b) => b.id === blockId);
   const label = BLOCK_LABELS[block?.type ?? "p"] ?? "Block";
   const menuRef = useRef<HTMLDivElement>(null);
   const [subPanel, setSubPanel] = useState<SubPanel>(null);
+  // pos: fixed position + which side sub-panels open towards
+  const [pos, setPos] = useState<{
+    top: number;
+    left: number;
+    subLeft?: number;
+    subRight?: number;
+  }>(() => ({
+    top,
+    left: anchorLeft - 232,
+    subRight: window.innerWidth - anchorLeft + 4,
+  }));
+
+  useLayoutEffect(() => {
+    const el = menuRef.current;
+    if (!el) return;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const clampedTop = Math.max(8, Math.min(top, vh - h - 8));
+    // Prefer left of anchor; flip right if not enough space
+    const leftOfAnchor = anchorLeft - w - 8;
+    const rightOfAnchor = anchorRight + 8;
+    const fitsLeft = leftOfAnchor >= 8;
+    const menuLeft = fitsLeft
+      ? leftOfAnchor
+      : Math.min(rightOfAnchor, vw - w - 8);
+    // Sub-panels open on the opposite side of the menu
+    if (fitsLeft) {
+      // Menu is left of anchor → sub-panels go further left (CSS right)
+      setPos({ top: clampedTop, left: menuLeft, subRight: vw - menuLeft + 4 });
+    } else {
+      // Menu is right of anchor → sub-panels go further right (CSS left)
+      setPos({ top: clampedTop, left: menuLeft, subLeft: menuLeft + w + 4 });
+    }
+  }, [top, anchorLeft, anchorRight]);
 
   // Blue highlight on the target block element
   useEffect(() => {
@@ -76,6 +120,7 @@ export function BlockMenu({ blockId, top, right, onClose, onAskAi }: Props) {
     insertAfter(afterId, {
       type: block.type,
       content: block.content,
+      items: block.items,
       href: block.href,
       language: block.language,
     });
@@ -83,7 +128,12 @@ export function BlockMenu({ blockId, top, right, onClose, onAskAi }: Props) {
   };
 
   const handleCopyText = () => {
-    const text = block?.content.map((n) => n.text).join("") ?? "";
+    const text =
+      block?.type === "bullet-list" || block?.type === "numbered-list"
+        ? (block.items ?? [block.content])
+            .map((item) => item.map((n) => n.text).join(""))
+            .join("\n")
+        : (block?.content.map((n) => n.text).join("") ?? "");
     navigator.clipboard.writeText(text);
     onClose();
   };
@@ -99,22 +149,13 @@ export function BlockMenu({ blockId, top, right, onClose, onAskAi }: Props) {
     onClose();
   };
 
-  // Compute menuLeft for subpanel positioning (right edge of this menu in viewport space)
-  const menuLeft = menuRef.current
-    ? window.innerWidth - menuRef.current.getBoundingClientRect().left
-    : right;
-
-  const subPanelTop = menuRef.current
-    ? menuRef.current.getBoundingClientRect().top
-    : top;
-
   return (
     <>
       <div
         ref={menuRef}
         role="menu"
         data-block-menu
-        style={{ top, right }}
+        style={{ top: pos.top, left: pos.left }}
         className="fixed z-50 w-56 bg-popover border border-border rounded-xl shadow-xl p-1 text-sm"
       >
         <div className="px-2.5 py-1.5 text-xs font-semibold text-foreground/40 select-none">
@@ -179,8 +220,9 @@ export function BlockMenu({ blockId, top, right, onClose, onAskAi }: Props) {
       {subPanel === "color" && (
         <ColorPanel
           blockId={blockId}
-          menuLeft={menuLeft}
-          top={subPanelTop}
+          subLeft={pos.subLeft}
+          subRight={pos.subRight}
+          top={pos.top}
           onClose={() => setSubPanel(null)}
         />
       )}
@@ -188,8 +230,9 @@ export function BlockMenu({ blockId, top, right, onClose, onAskAi }: Props) {
       {subPanel === "turn-into" && (
         <TurnIntoPanel
           blockId={blockId}
-          menuLeft={menuLeft}
-          top={subPanelTop}
+          subLeft={pos.subLeft}
+          subRight={pos.subRight}
+          top={pos.top}
           onClose={() => {
             setSubPanel(null);
             onClose();

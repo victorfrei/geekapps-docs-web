@@ -128,12 +128,20 @@
   }
 }
 
+/* Inline link style inside editor blocks */
+[data-id] a {
+  color: oklch(0.62 0.19 255);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 /* List block CSS marker — renders ::before from data-marker attribute */
 [data-marker]::before {
   content: attr(data-marker);
   position: absolute;
   left: 5.5rem;
-  top: 1rem;
+  top: 0.25rem;
   pointer-events: none;
   user-select: none;
   font-size: 0.875rem;

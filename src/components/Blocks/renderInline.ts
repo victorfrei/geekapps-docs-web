@@ -14,7 +14,8 @@ export function renderInlineHTML(content: InlineNode[]): string {
         .replace(/>/g, "&gt;");
 
       if (n.styles?.includes("strikethrough")) inner = `<s>${inner}</s>`;
-      if (n.styles?.includes("code")) inner = `<code style="font-family:var(--font-geist-mono,monospace);font-size:0.875em;background-color:rgba(120,120,120,0.15);padding:0.1em 0.35em;border-radius:0.25em;color:inherit">${inner}</code>`;
+      if (n.styles?.includes("code"))
+        inner = `<code style="font-family:var(--font-geist-mono,monospace);background-color:rgba(120,120,120,0.15);padding:0.3em 0.5em;border-radius:calc(var(--radius) * 0.8);color:inherit">${inner}</code>`;
       if (n.styles?.includes("underline")) inner = `<u>${inner}</u>`;
       if (n.styles?.includes("italic")) inner = `<em>${inner}</em>`;
       if (n.styles?.includes("bold")) inner = `<strong>${inner}</strong>`;
@@ -28,8 +29,17 @@ export function renderInlineHTML(content: InlineNode[]): string {
         .filter(Boolean)
         .join(";");
 
-      if (n.href)
-        return `<a href="${n.href}"${style ? ` style="${style}"` : ""} target="_blank" rel="noopener noreferrer">${inner}</a>`;
+      if (n.href) {
+        const linkStyle = [
+          "color:#3b82f6",
+          "text-decoration:underline",
+          "text-underline-offset:3px",
+          style,
+        ]
+          .filter(Boolean)
+          .join(";");
+        return `<a href="${n.href}" style="${linkStyle}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
+      }
 
       return `<span${style ? ` style="${style}"` : ""}>${inner}</span>`;
     })

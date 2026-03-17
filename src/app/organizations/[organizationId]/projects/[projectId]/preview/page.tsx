@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
-import { getOrganization, getProject } from "@/lib/mock-data";
 import ThemeSwitch from "@/components/ThemeSwitch";
+import { getOrganization, getProject } from "@/lib/mock-data";
 
 export default async function ProjectPreviewPage({
   params,

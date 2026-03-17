@@ -5,13 +5,12 @@ import { useEditor } from "@/contexts/EditorManager";
 import { useEffect, useRef } from "react";
 import { renderInlineHTML } from "./renderInline";
 
-type HeadingLevel = "h1" | "h2" | "h3" | "h4";
+type HeadingLevel = "h1" | "h2" | "h3";
 
 const CLASSES: Record<HeadingLevel, string> = {
-  h1: "text-4xl font-bold tracking-tight mt-8 mb-1",
-  h2: "text-3xl font-bold tracking-tight mt-6 mb-1",
-  h3: "text-2xl font-semibold tracking-tight mt-5 mb-0.5",
-  h4: "text-xl font-semibold tracking-tight mt-4 mb-0.5",
+  h1: "text-2xl font-bold tracking-tight mt-8 mb-1",
+  h2: "text-xl font-bold tracking-tight mt-6 mb-1",
+  h3: "text-lg font-semibold tracking-tight mt-5 mb-0.5",
 };
 
 const base =
@@ -55,19 +54,11 @@ const HeadingBlock = ({
         className={`${base} ${CLASSES.h2} ${vis} before:content-["Heading_2"]`}
       />
     );
-  if (level === "h3")
-    return (
-      <h3
-        ref={ref}
-        data-id={id}
-        className={`${base} ${CLASSES.h3} ${vis} before:content-["Heading_3"]`}
-      />
-    );
   return (
-    <h4
+    <h3
       ref={ref}
       data-id={id}
-      className={`${base} ${CLASSES.h4} ${vis} before:content-["Heading_4"]`}
+      className={`${base} ${CLASSES.h3} ${vis} before:content-["Heading_3"]`}
     />
   );
 };
