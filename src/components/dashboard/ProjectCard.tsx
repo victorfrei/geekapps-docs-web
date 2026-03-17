@@ -36,13 +36,42 @@ interface ProjectCardProps {
   project: Project;
   orgId: string;
   index: number;
+  listMode?: boolean;
 }
 
-export function ProjectCard({ project, orgId, index }: ProjectCardProps) {
+export function ProjectCard({ project, orgId, index, listMode }: ProjectCardProps) {
   const totalRoutes = project.versions.reduce(
     (vt, v) => vt + v.pages.reduce((pt, p) => pt + p.routes.length, 0),
     0,
   );
+
+  if (listMode) {
+    return (
+      <a
+        href={`/organizations/${orgId}/projects/${project.id}`}
+        className="flex items-center gap-4 px-4 py-3 no-underline transition-colors hover:bg-gray-50 first:rounded-t-xl last:rounded-b-xl dark:hover:bg-white/3"
+      >
+        <div
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${PALETTE[index % PALETTE.length]}`}
+        >
+          <GlobeIcon className="size-4" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-medium text-gray-900 dark:text-white">
+            {project.name}
+          </p>
+          <p className="truncate font-mono text-[11px] text-gray-400 dark:text-white/30">
+            {project.baseUrl} · {totalRoutes} rota{totalRoutes !== 1 ? "s" : ""}
+          </p>
+        </div>
+        <span
+          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${ENV_STYLES[project.environment]}`}
+        >
+          {project.environment}
+        </span>
+      </a>
+    );
+  }
 
   return (
     <a

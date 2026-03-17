@@ -1,8 +1,7 @@
 "use client";
 
 import {
-  BookmarkIcon,
-  FolderIcon,
+  FileTextIcon,
   PlusIcon,
   SearchIcon,
   XIcon,
@@ -10,13 +9,9 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
 import { ChecklistItem } from "@/components/dashboard/ChecklistItem";
-import { CreateCard } from "@/components/dashboard/CreateCard";
 import { FloatingBar } from "@/components/dashboard/FloatingBar";
-import { OrgCard } from "@/components/dashboard/OrgCard";
-import { SectionHeading } from "@/components/dashboard/SectionHeading";
 import { Sidebar } from "@/components/dashboard/Sidebar";
-import { SpaceCard } from "@/components/dashboard/SpaceCard";
-import { type Organization, organizations } from "@/lib/mock-data";
+import { type Organization, organizations as allOrgs } from "@/lib/mock-data";
 
 // ─── Shared input / label classes ──────────────────────────────────────────────
 const INPUT =
@@ -129,30 +124,49 @@ function CreateOrgModal({
   );
 }
 
+// ─── ENV badge ─────────────────────────────────────────────────────────────────
+const ENV_STYLE = {
+  Production: "bg-emerald-100 text-emerald-700",
+  Sandbox: "bg-amber-100 text-amber-700",
+} as const;
+
 // ─── Page ──────────────────────────────────────────────────────────────────────
 export default function OrganizationsPage() {
-  const [orgs, setOrgs] = useState<Organization[]>(organizations);
-  const [creating, setCreating] = useState(false);
+  const [orgs, setOrgs] = useState(allOrgs);
+  const [creatingOrg, setCreatingOrg] = useState(false);
   const [showGetStarted, setShowGetStarted] = useState(true);
+  const [query, setQuery] = useState("");
+
+  // Flat list of all docs across all orgs
+  const allDocs = orgs.flatMap((org) =>
+    org.projects.map((proj) => ({ ...proj, orgId: org.id, orgName: org.name })),
+  );
+
+  const filteredDocs = allDocs.filter(
+    (d) =>
+      d.name.toLowerCase().includes(query.toLowerCase()) ||
+      d.orgName.toLowerCase().includes(query.toLowerCase()),
+  );
 
   return (
     <div className="flex min-h-screen bg-white dark:bg-[#0a0a0b]">
       <AnimatePresence>
-        {creating && (
+        {creatingOrg && (
           <CreateOrgModal
-            onClose={() => setCreating(false)}
+            onClose={() => setCreatingOrg(false)}
             onCreate={(org) => {
               setOrgs((prev) => [...prev, org]);
-              setCreating(false);
+              setCreatingOrg(false);
             }}
           />
         )}
       </AnimatePresence>
 
-      <Sidebar />
+      {/* Sidebar — no current org, shows org switcher dropdown */}
+      <Sidebar orgs={orgs} />
 
-      <main className="ml-12 flex-1 overflow-y-auto pb-28">
-        <div className="mx-auto max-w-5xl px-10 py-8">
+      <main className="flex-1 overflow-y-auto pb-28">
+        <div className="mx-auto max-w-4xl px-10 py-8">
           {/* ── Header ─────────────────────────────────────────────────────── */}
           <header className="mb-8 flex items-center justify-between">
             <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
@@ -168,7 +182,7 @@ export default function OrganizationsPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setCreating(true)}
+                onClick={() => setCreatingOrg(true)}
                 title="Nova organização"
                 className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white transition-colors hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400"
               >
@@ -182,14 +196,16 @@ export default function OrganizationsPage() {
             <SearchIcon className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-gray-400 dark:text-white/25" />
             <input
               type="text"
-              placeholder="What are you looking for?"
-              className="w-full rounded-xl border border-gray-200 bg-white py-3 pl-11 pr-4 text-sm text-gray-900 placeholder-gray-400 outline-none transition-colors focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 dark:border-white/8 dark:bg-white/[0.03] dark:text-white dark:placeholder-white/20 dark:focus:border-white/15 dark:focus:ring-0"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar documento..."
+              className="w-full rounded-xl border border-gray-200 bg-white py-3 pl-11 pr-4 text-sm text-gray-900 placeholder-gray-400 outline-none transition-colors focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 dark:border-white/8 dark:bg-white/3 dark:text-white dark:placeholder-white/20 dark:focus:border-white/15 dark:focus:ring-0"
             />
           </div>
 
           {/* ── Get started ────────────────────────────────────────────────── */}
           <AnimatePresence>
-            {showGetStarted && (
+            {showGetStarted && !query && (
               <motion.section
                 key="get-started"
                 initial={{ opacity: 0, height: 0 }}
@@ -200,74 +216,77 @@ export default function OrganizationsPage() {
               >
                 <div className="mb-3 flex items-center gap-3">
                   <h2 className="text-sm font-semibold text-gray-900 dark:text-white">
-                    Get started
+                    Primeiros passos
                   </h2>
                   <button
                     type="button"
                     onClick={() => setShowGetStarted(false)}
                     className="rounded-md border border-gray-200 px-2.5 py-1 text-xs text-gray-500 transition-colors hover:bg-gray-50 dark:border-white/8 dark:text-white/30 dark:hover:bg-white/5"
                   >
-                    Don't show again
+                    Não mostrar novamente
                   </button>
                 </div>
                 <div className="space-y-0.5">
+                  <ChecklistItem>Crie seu primeiro documento</ChecklistItem>
                   <ChecklistItem>
-                    Create your first note{" "}
-                    <span className="ml-1" aria-hidden>
-                      🗒
-                    </span>
+                    Convide sua equipe para colaborar
                   </ChecklistItem>
-                  <ChecklistItem>
-                    Ask your{" "}
-                    <span className="mx-1" aria-hidden>
-                      🤖
-                    </span>{" "}
-                    AI assistant about any file/note, or to brainstorm with you
-                  </ChecklistItem>
-                  <ChecklistItem>
-                    <span className="flex items-center gap-1.5">
-                      <span aria-hidden>🍎 ☁️ 🌐 🪟</span>
-                      <span>Get the Fabric apps and browser extensions</span>
-                    </span>
-                  </ChecklistItem>
+                  <ChecklistItem>Publique sua documentação</ChecklistItem>
                 </div>
               </motion.section>
             )}
           </AnimatePresence>
 
-          {/* ── Organizations ───────────────────────────────────────────────── */}
-          <section className="mb-10">
-            <div className="mb-4">
-              <SectionHeading label="Organizações" />
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-              {orgs.map((org, i) => (
-                <OrgCard key={org.id} org={org} index={i} />
-              ))}
-              <CreateCard
-                label="Criar organização"
-                onClick={() => setCreating(true)}
-              />
-            </div>
-          </section>
-
-          {/* ── Recent spaces ───────────────────────────────────────────────── */}
+          {/* ── Documents ──────────────────────────────────────────────────── */}
           <section>
-            <div className="mb-4">
-              <SectionHeading label="Espaços recentes" />
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-gray-900 dark:text-white">
+                Documentos
+              </h2>
+              <span className="text-[11px] text-gray-400 dark:text-white/25">
+                {filteredDocs.length} documento{filteredDocs.length !== 1 ? "s" : ""}
+              </span>
             </div>
-            <div className="flex gap-3">
-              <SpaceCard
-                label="Inbox"
-                icon={BookmarkIcon}
-                bgClass="bg-purple-500"
-              />
-              <SpaceCard
-                label="Example space"
-                icon={FolderIcon}
-                bgClass="bg-blue-500"
-              />
-            </div>
+
+            {filteredDocs.length > 0 ? (
+              <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 dark:divide-white/6 dark:border-white/8">
+                {filteredDocs.map((doc) => (
+                  <a
+                    key={`${doc.orgId}-${doc.id}`}
+                    href={`/organizations/${doc.orgId}/projects/${doc.id}`}
+                    className="flex items-center gap-4 px-4 py-3 no-underline transition-colors hover:bg-gray-50 first:rounded-t-xl last:rounded-b-xl dark:hover:bg-white/3"
+                  >
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 dark:bg-indigo-500/10">
+                      <FileTextIcon className="size-4 text-indigo-500 dark:text-indigo-400" />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[13px] font-medium text-gray-900 dark:text-white">
+                        {doc.name}
+                      </p>
+                      <p className="truncate text-[11px] text-gray-400 dark:text-white/30">
+                        {doc.orgName} · Atualizado em {doc.updatedAt}
+                      </p>
+                    </div>
+
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${ENV_STYLE[doc.environment]}`}
+                    >
+                      {doc.environment}
+                    </span>
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-gray-200 py-12 dark:border-white/8">
+                <FileTextIcon className="size-8 text-gray-300 dark:text-white/15" />
+                <p className="text-sm text-gray-400 dark:text-white/25">
+                  {query
+                    ? "Nenhum documento encontrado."
+                    : "Nenhum documento ainda. Selecione uma organização na barra lateral."}
+                </p>
+              </div>
+            )}
           </section>
         </div>
       </main>

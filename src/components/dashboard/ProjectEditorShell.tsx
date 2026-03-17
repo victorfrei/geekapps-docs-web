@@ -1,55 +1,80 @@
 "use client";
 
 /**
- * ProjectEditorShell — full project editor layout as a client component.
+ * ProjectEditorShell — project editor layout using the unified Sidebar.
  *
- * Layout (two-column, full-height):
- *
- *   ┌─────────────────────────────────────────────────────────────┐
- *   │  w-52 sidebar     │  flex-1 right column                   │
- *   ├───────────────────┼────────────────────────────────────────│
- *   │  h-14 back link   │  h-14 minimalist header                │ ← border-b
- *   │  (border-b aligns with header border-b → continuous line)  │
- *   ├───────────────────┼────────────────────────────────────────│
- *   │  PageNav          │  Editor                                │
- *   │  (overflow-y-auto │  (EditorManagerProvider key=pageId)    │
- *   └───────────────────┴────────────────────────────────────────┘
- *
- * Page creation:
- *  - "+" button in PageNav calls handleAddPage(versionId)
- *  - Generates a unique name ("Nova página", "Nova página 2", …)
- *  - Creates a real DocPage and sets it as selected immediately
- *  - key={selectedPageId} on EditorManagerProvider remounts a fresh
- *    editor for each page (no shared block state between pages)
- *
- * Avatar stacking:
- *  - Collaborators (jose, teresa, bruno): ring-2 + -ml-3 overlap
- *  - Publish button follows with a small gap
- *  - victor: current-user avatar, always last
+ * Layout:
+ *   ┌──────────────────────┬──────────────────────────────────────┐
+ *   │  Sidebar (unified)   │  overflow-y-auto main area           │
+ *   │  ─ org switcher      │   ┌──────────────────────────────┐   │
+ *   │  ─ primary nav       │   │  Cover (gradient, toggleable) │   │
+ *   │  ─ DOCUMENTOS        │   ├──────────────────────────────┤   │
+ *   │    ▶ current doc ▼   │   │  Page title (editable input) │   │
+ *   │      • Page A ←active│   ├──────────────────────────────┤   │
+ *   │      • Page B        │   │  Block editor (max-w-180)    │   │
+ *   │      + Nova página   │   └──────────────────────────────┘   │
+ *   │    ▶ other docs      │                                      │
+ *   │    + Novo doc        │      [EditorFloatingBar fixed]       │
+ *   └──────────────────────┴──────────────────────────────────────┘
  */
 
-import { ChevronDownIcon, GlobeIcon } from "lucide-react";
+import { ImageIcon } from "lucide-react";
 import { useState } from "react";
-import Avatar from "@/components/Avatar";
-import { PageNav } from "@/components/dashboard/PageNav";
+import { EditorFloatingBar } from "@/components/dashboard/EditorFloatingBar";
+import { Sidebar } from "@/components/dashboard/Sidebar";
 import Editor from "@/components/Editor/Editor";
-import ThemeSwitch from "@/components/ThemeSwitch";
 import { EditorManagerProvider } from "@/contexts/EditorManager";
 import { createPageId } from "@/lib/field-utils";
 import type { Organization, Project } from "@/lib/mock-data";
+
+// ─── Cover gradients ─────────────────────────────────────────────────────────
+
+const COVER_GRADIENTS = [
+  "from-violet-500 via-purple-500 to-indigo-600",
+  "from-blue-500 via-cyan-400 to-teal-500",
+  "from-emerald-400 via-teal-500 to-cyan-600",
+  "from-orange-400 via-rose-500 to-pink-600",
+  "from-indigo-400 via-blue-500 to-cyan-500",
+  "from-amber-400 via-orange-500 to-rose-500",
+];
+
+function getCoverGradient(pageId: string) {
+  const sum = pageId.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
+  return COVER_GRADIENTS[sum % COVER_GRADIENTS.length];
+}
+
+// ─── Props ───────────────────────────────────────────────────────────────────
 
 interface ProjectEditorShellProps {
   org: Organization;
   project: Project;
 }
 
+// ─── Component ───────────────────────────────────────────────────────────────
+
 export function ProjectEditorShell({ org, project }: ProjectEditorShellProps) {
   const [versions, setVersions] = useState(project.versions);
   const [selectedPageId, setSelectedPageId] = useState(
     project.versions[0]?.pages[0]?.id ?? "",
   );
+  const [showCover, setShowCover] = useState(true);
 
-  function handleAddPage(versionId: string) {
+  const currentPage = versions
+    .flatMap((v) => v.pages)
+    .find((p) => p.id === selectedPageId);
+  const coverGradient = getCoverGradient(selectedPageId);
+
+  // Build the documents list that the sidebar needs — all org projects with pages
+  const documents = org.projects.map((p) => ({
+    id: p.id,
+    name: p.name,
+    versions: versions && p.id === project.id
+      ? versions
+      : p.versions,
+  }));
+
+  function handleAddPage() {
+    const versionId = versions[0]?.id ?? "";
     const existingNames = new Set(
       versions.find((v) => v.id === versionId)?.pages.map((p) => p.name) ?? [],
     );
@@ -68,112 +93,84 @@ export function ProjectEditorShell({ org, project }: ProjectEditorShellProps) {
     setSelectedPageId(newPage.id);
   }
 
-  const envStyle =
-    project.environment === "Production"
-      ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400"
-      : "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400";
+  function handleRenamePage(newName: string) {
+    setVersions((prev) =>
+      prev.map((v) => ({
+        ...v,
+        pages: v.pages.map((p) =>
+          p.id === selectedPageId ? { ...p, name: newName } : p,
+        ),
+      })),
+    );
+  }
 
   return (
     <div className="flex h-full w-full bg-white dark:bg-[#0a0a0b]">
-      {/* ── Left column: sidebar ─────────────────────────────────────────── */}
-      <aside className="flex w-52 shrink-0 flex-col border-r border-gray-100 bg-gray-50 dark:border-white/6 dark:bg-[#0f0f10]">
-        {/* Back link — h-14 matches header; border-b creates continuous divider */}
-        <div className="flex h-14 shrink-0 items-center border-b border-gray-100 px-3 dark:border-white/6">
-          <a
-            href={`/organizations/${org.id}`}
-            className="flex w-full items-center gap-1.5 truncate rounded-lg px-2 py-1.5 text-sm text-gray-500 transition-colors hover:bg-gray-200/60 hover:text-gray-700 dark:text-white/40 dark:hover:bg-white/5 dark:hover:text-white/70"
+      {/* ── Unified Sidebar ──────────────────────────────────────────────── */}
+      <Sidebar
+        orgs={[{ id: org.id, name: org.name }]}
+        currentOrgId={org.id}
+        orgId={org.id}
+        documents={documents}
+        currentDocId={project.id}
+        currentPageId={selectedPageId}
+        onPageSelect={setSelectedPageId}
+        onAddPage={handleAddPage}
+        userName="victor"
+        userDisplayName="Victor"
+      />
+
+      {/* ── Main scrollable area ─────────────────────────────────────────── */}
+      <main className="flex-1 overflow-y-auto">
+        {/* Cover */}
+        {showCover ? (
+          <div
+            className={`group relative h-52 w-full bg-linear-to-br ${coverGradient}`}
           >
-            <span
-              className="shrink-0 text-gray-400 dark:text-white/25"
-              aria-hidden
-            >
-              ←
-            </span>
-            <span className="truncate">{org.name}</span>
-          </a>
-        </div>
-
-        {/* Scrollable page list */}
-        <PageNav
-          versions={versions}
-          selectedPageId={selectedPageId}
-          onSelectPage={setSelectedPageId}
-          onAddPage={handleAddPage}
-        />
-      </aside>
-
-      {/* ── Right column: header + editor ───────────────────────────────── */}
-      <div className="flex flex-1 flex-col overflow-hidden">
-        {/* Minimalist header */}
-        <header className="flex h-14 shrink-0 items-center justify-between border-b border-gray-100 bg-white/90 px-5 backdrop-blur-sm dark:border-white/6 dark:bg-[#0a0a0b]/90">
-          {/* Left — project name + version dropdown + env pill */}
-          <div className="flex min-w-0 items-center gap-2">
-            <div className="group flex min-w-0 items-center">
-              <button
-                type="button"
-                className="truncate rounded-l-full py-1.5 pl-3 pr-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 group-hover:bg-gray-50 dark:text-white/80 dark:hover:bg-white/5 dark:group-hover:bg-white/3"
-              >
-                {project.name}
-              </button>
-              <button
-                type="button"
-                title="Versões"
-                className="rounded-r-full p-1.5 text-gray-400 transition-colors hover:bg-gray-100 group-hover:bg-gray-50 dark:text-white/30 dark:hover:bg-white/5"
-              >
-                <ChevronDownIcon className="size-4" strokeWidth={1.6} />
-              </button>
-            </div>
-            <span
-              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${envStyle}`}
-            >
-              {project.environment}
-            </span>
-          </div>
-
-          {/* Right — theme switch, collaborator avatars, publish, user avatar */}
-          <div className="flex shrink-0 items-center gap-3">
-            <ThemeSwitch />
-
-            {/* Stacked collaborator avatars */}
-            <div className="flex items-center">
-              <Avatar
-                name="jose"
-                className="ring-2 ring-white dark:ring-[#0a0a0b]"
-              />
-              <Avatar
-                name="teresa"
-                className="-ml-3 ring-2 ring-white dark:ring-[#0a0a0b]"
-              />
-              <Avatar
-                name="bruno"
-                className="-ml-3 ring-2 ring-white dark:ring-[#0a0a0b]"
-              />
-            </div>
-
-            {/* Publish */}
             <button
               type="button"
-              className="flex items-center gap-2 rounded-full bg-blue-500 px-4 py-1.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
+              onClick={() => setShowCover(false)}
+              className="absolute bottom-4 right-4 rounded-md bg-black/25 px-3 py-1.5 text-xs text-white/80 opacity-0 backdrop-blur-sm transition-opacity hover:text-white group-hover:opacity-100"
             >
-              <GlobeIcon className="size-4" />
-              Publicar
+              Remover capa
             </button>
-
-            {/* Current user avatar */}
-            <Avatar
-              name="victor"
-              className="cursor-pointer ring-2 ring-white dark:ring-[#0a0a0b]"
-            />
           </div>
-        </header>
+        ) : (
+          <div className="h-8" />
+        )}
 
-        {/* Editor — EditorManagerProvider remounts on page switch via key */}
-        <main className="flex-1 overflow-hidden">
+        {/* Title area */}
+        <div className="mx-auto max-w-180 px-24 pb-2 pt-10">
+          {!showCover && (
+            <button
+              type="button"
+              onClick={() => setShowCover(true)}
+              className="mb-3 flex items-center gap-1.5 text-xs text-gray-300 transition-colors hover:text-gray-400 dark:text-white/15 dark:hover:text-white/30"
+            >
+              <ImageIcon className="size-3.5" />
+              Adicionar capa
+            </button>
+          )}
+
+          <input
+            key={selectedPageId}
+            defaultValue={currentPage?.name ?? ""}
+            onChange={(e) => handleRenamePage(e.target.value)}
+            placeholder="Sem título"
+            className="w-full bg-transparent text-[40px] font-bold leading-tight text-gray-900 outline-none placeholder-gray-200 dark:text-white dark:placeholder-white/15"
+          />
+        </div>
+
+        {/* Block editor */}
+        <div className="mx-auto max-w-180 pb-48">
           <EditorManagerProvider key={selectedPageId}>
             <Editor />
           </EditorManagerProvider>
-        </main>
-      </div>
+        </div>
+      </main>
+
+      {/* ── Floating action bar ──────────────────────────────────────────── */}
+      <EditorFloatingBar collaborators={["jose", "teresa", "bruno"]} />
     </div>
   );
 }

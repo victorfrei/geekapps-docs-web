@@ -76,20 +76,23 @@ Reusable components for the Organizations home page. All use **light theme**.
 
 | Component | File | Pattern |
 |---|---|---|
-| `Sidebar` | `Sidebar.tsx` | Fixed left strip, `w-12`, icon-only nav, bell with red dot, user avatar |
+| `Sidebar` | `Sidebar.tsx` | Adaptive nav strip. **Default mode** (org pages): `sticky top-0 h-screen`, collapses `w-12` ↔ expands `w-52` via `motion.aside`, icon-only ↔ icon+label, toggle chevron at bottom. **Project-pages mode** (`navContent` prop provided): always `w-52`, no toggle. Top: logo (`h-14 border-b`) → project name + env pill (`border-b`) → `navContent` (`flex-1`) → border-t footer with bell, help, back link (`ChevronLeft`), user `<Avatar>` with dropdown. Props: `navContent`, `projectName`, `projectEnv`, `backHref`, `backLabel`, `userName`, `userDisplayName`, `userEmail`. |
+| `EditorFloatingBar` | `EditorFloatingBar.tsx` | Fixed pill `bottom-6 left-1/2 -translate-x-1/2`, dark `bg-gray-900 rounded-full`. Sections: stacked collaborator `<Avatar size={28}>` → divider → Publicar (`GlobeIcon`) → divider → `ThemeSwitch`. Used only in the project editor. |
 | `ChecklistItem` | `ChecklistItem.tsx` | Custom button-checkbox (16 px), label strikes through when checked |
 | `SectionHeading` | `SectionHeading.tsx` | `<a>` with trailing `ChevronRightIcon`, `text-sm font-semibold` |
 | `OrgCard` | `OrgCard.tsx` | Grid tile `h-44`, colored icon badge cycles `PALETTE[]` by index, hover lifts shadow |
 | `CreateCard` | `CreateCard.tsx` | Dashed-border tile `h-44`, centered `PlusIcon` + label, same grid slot as OrgCard |
 | `SpaceCard` | `SpaceCard.tsx` | Fixed `h-32 w-44`, solid color bg (`bgClass` prop), white icon + white label |
-| `FloatingBar` | `FloatingBar.tsx` | Fixed `bottom-6 left-1/2`, dark pill `bg-gray-900 rounded-full`, 3 icon buttons |
+| `FloatingBar` | `FloatingBar.tsx` | Fixed `bottom-6 left-1/2`, dark pill `bg-gray-900 rounded-full`, 3 icon buttons (org pages only) |
+| `Avatar` | `Avatar.tsx` | Dicebear `adventurer-neutral` image. Three variants: **(1) plain** — just the image; **(2) image + dropdown** — pass `menuDisplayName`+`menuEmail`, image becomes a `<button>` that opens dropdown (Perfil, Preferências, Aparência, Sair); **(3) profile row** — pass `displayName`+`email`, renders `[img] \| name / email` as an interactive row that also opens the dropdown. `displayName`/`email` feed the dropdown header as fallback when `menuDisplayName`/`menuEmail` are not set. Props: `name`, `size` (px, default 40), `className`, `displayName`, `email`, `menuDisplayName`, `menuEmail`. |
 
 ### Layout structure
 
 ```
+{/* Org pages (organizations/ and organizations/[id]/) */}
 <div className="flex min-h-screen bg-white">
-  <Sidebar />                   {/* fixed, w-12 */}
-  <main className="ml-12 ...">  {/* offset by sidebar width */}
+  <Sidebar />                   {/* sticky, w-12 collapsed / w-52 expanded */}
+  <main className="flex-1 ..."> {/* no ml needed — sidebar is in flex flow */}
     Header (greeting + Upgrade + +)
     Search bar (full-width, rounded-xl)
     Get started (AnimatePresence hide, ChecklistItem × 3)
@@ -97,6 +100,22 @@ Reusable components for the Organizations home page. All use **light theme**.
     Recent spaces (SpaceCard × n)
   </main>
   <FloatingBar />                {/* fixed bottom center */}
+</div>
+
+{/* Project editor (organizations/[id]/projects/[id]/) — NO header */}
+<div className="flex h-full">
+  <Sidebar                      {/* project-pages mode: always w-52 */}
+    navContent={<PageNav ... />}
+    projectName="My Project"
+    projectEnv="Production"
+    backHref="/organizations/[id]"
+    backLabel="Org Name"
+    userName="victor"
+    userDisplayName="Victor"
+    userEmail="victor@geekapps.dev"
+  />
+  <main className="flex-1 overflow-hidden" />  {/* editor fills 100% */}
+  <EditorFloatingBar collaborators={["jose", "teresa", "bruno"]} />
 </div>
 ```
 

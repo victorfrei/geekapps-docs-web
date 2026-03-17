@@ -4,13 +4,11 @@ import { PlusIcon, SearchIcon, XIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { notFound } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
-import { CreateCard } from "@/components/dashboard/CreateCard";
 import { FloatingBar } from "@/components/dashboard/FloatingBar";
 import { ProjectCard } from "@/components/dashboard/ProjectCard";
-import { SectionHeading } from "@/components/dashboard/SectionHeading";
 import { Sidebar } from "@/components/dashboard/Sidebar";
 import { createPageId, createVersionId } from "@/lib/field-utils";
-import { getOrganization, type Project } from "@/lib/mock-data";
+import { getOrganization, organizations, type Project } from "@/lib/mock-data";
 
 // ─── Shared style tokens ────────────────────────────────────────────────────────
 const INPUT =
@@ -87,7 +85,7 @@ function CreateProjectModal({
       >
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-[15px] font-semibold text-gray-900 dark:text-white">
-            Novo projeto
+            Novo documento
           </h2>
           <button
             type="button"
@@ -108,7 +106,7 @@ function CreateProjectModal({
               ref={inputRef}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Meu Projeto"
+              placeholder="Meu Documento"
               className={INPUT}
             />
           </div>
@@ -137,7 +135,6 @@ function CreateProjectModal({
             />
           </div>
 
-          {/* Environment toggle */}
           <div>
             <span className={LABEL}>Ambiente</span>
             <div className="flex gap-2">
@@ -192,16 +189,14 @@ export default function OrganizationProjectsPage({
   const { organizationId } = use(params);
   const organization = getOrganization(organizationId);
   if (!organization) notFound();
-  return <ProjectsView organization={organization} />;
+  return <ProjectsView orgId={organizationId} />;
 }
 
 // ─── Inner view (uses client state) ────────────────────────────────────────────
-function ProjectsView({
-  organization,
-}: {
-  organization: NonNullable<ReturnType<typeof getOrganization>>;
-}) {
-  const [projects, setProjects] = useState<Project[]>(organization.projects);
+function ProjectsView({ orgId }: { orgId: string }) {
+  const org = getOrganization(orgId)
+  if (!org) notFound();
+  const [projects, setProjects] = useState<Project[]>(org.projects);
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
 
@@ -211,6 +206,13 @@ function ProjectsView({
       p.environment.toLowerCase().includes(query.toLowerCase()) ||
       p.baseUrl.toLowerCase().includes(query.toLowerCase()),
   );
+
+  // Build documents list for the sidebar (keep projects in sync with local state)
+  const sidebarDocuments = projects.map((p) => ({
+    id: p.id,
+    name: p.name,
+    versions: p.versions,
+  }));
 
   return (
     <div className="flex min-h-screen bg-white dark:bg-[#0a0a0b]">
@@ -226,33 +228,29 @@ function ProjectsView({
         )}
       </AnimatePresence>
 
-      <Sidebar />
+      {/* Unified sidebar with this org's documents */}
+      <Sidebar
+        orgs={organizations}
+        currentOrgId={orgId}
+        orgId={orgId}
+        documents={sidebarDocuments}
+        onAddDocument={() => setCreating(true)}
+      />
 
-      <main className="ml-12 flex-1 overflow-y-auto pb-28">
-        <div className="mx-auto max-w-5xl px-10 py-8">
-          {/* ── Breadcrumb ──────────────────────────────────────────────────── */}
-          <div className="mb-6">
-            <a
-              href="/organizations"
-              className="inline-flex items-center gap-1.5 text-xs text-gray-400 transition-colors hover:text-gray-600 dark:text-white/30 dark:hover:text-white/60"
-            >
-              <span aria-hidden>←</span>
-              Organizações
-            </a>
-          </div>
-
+      <main className="flex-1 overflow-y-auto pb-28">
+        <div className="mx-auto max-w-4xl px-10 py-8">
           {/* ── Header ──────────────────────────────────────────────────────── */}
           <header className="mb-8 flex items-start justify-between">
             <div>
               <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-gray-400 dark:text-white/25">
-                {organization.slug}
+                {org.slug}
               </p>
               <h1 className="mt-2 text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-                {organization.name}
+                {org.name}
               </h1>
-              {organization.description && (
+              {org.description && (
                 <p className="mt-1 text-sm text-gray-400 dark:text-white/30">
-                  {organization.description}
+                  {org.description}
                 </p>
               )}
             </div>
@@ -266,7 +264,7 @@ function ProjectsView({
               <button
                 type="button"
                 onClick={() => setCreating(true)}
-                title="Novo projeto"
+                title="Novo documento"
                 className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white transition-colors hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400"
               >
                 <PlusIcon className="size-4" />
@@ -281,44 +279,50 @@ function ProjectsView({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar projeto..."
+              placeholder="Buscar documento..."
               className="w-full rounded-xl border border-gray-200 bg-white py-3 pl-11 pr-4 text-sm text-gray-900 placeholder-gray-400 outline-none transition-colors focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 dark:border-white/8 dark:bg-white/3 dark:text-white dark:placeholder-white/20 dark:focus:border-white/15 dark:focus:ring-0"
             />
           </div>
 
-          {/* ── Projects grid ───────────────────────────────────────────────── */}
+          {/* ── Documents list ───────────────────────────────────────────────── */}
           <section>
-            <div className="mb-4">
-              <SectionHeading label="Projetos" />
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-gray-900 dark:text-white">
+                Documentos
+              </h2>
+              {filtered.length > 0 && (
+                <span className="text-[11px] text-gray-400 dark:text-white/25">
+                  {filtered.length === projects.length
+                    ? `${projects.length} documento${projects.length !== 1 ? "s" : ""}`
+                    : `${filtered.length} de ${projects.length}`}
+                </span>
+              )}
             </div>
 
             <AnimatePresence mode="popLayout">
               {filtered.length > 0 ? (
                 <motion.div
-                  key="grid"
+                  key="list"
                   layout
-                  className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+                  className="divide-y divide-gray-100 rounded-xl border border-gray-200 dark:divide-white/6 dark:border-white/8"
                 >
                   {filtered.map((project, i) => (
                     <motion.div
                       key={project.id}
                       layout
-                      initial={{ opacity: 0, y: 8 }}
+                      initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.2, delay: i * 0.03 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.18, delay: i * 0.03 }}
                     >
                       <ProjectCard
                         project={project}
-                        orgId={organization.id}
+                        orgId={orgId}
                         index={i}
+                        listMode
                       />
                     </motion.div>
                   ))}
-                  <CreateCard
-                    label="Criar projeto"
-                    onClick={() => setCreating(true)}
-                  />
                 </motion.div>
               ) : query ? (
                 <motion.p
@@ -328,7 +332,7 @@ function ProjectsView({
                   exit={{ opacity: 0 }}
                   className="py-8 text-center text-sm text-gray-400 dark:text-white/25"
                 >
-                  Nenhum projeto encontrado.
+                  Nenhum documento encontrado.
                 </motion.p>
               ) : (
                 <motion.div
@@ -336,23 +340,21 @@ function ProjectsView({
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+                  className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-gray-200 py-12 dark:border-white/8"
                 >
-                  <CreateCard
-                    label="Criar projeto"
+                  <p className="text-sm text-gray-400 dark:text-white/25">
+                    Nenhum documento ainda.
+                  </p>
+                  <button
+                    type="button"
                     onClick={() => setCreating(true)}
-                  />
+                    className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700"
+                  >
+                    Criar primeiro documento
+                  </button>
                 </motion.div>
               )}
             </AnimatePresence>
-
-            {filtered.length > 0 && (
-              <p className="mt-6 font-mono text-[11px] text-gray-400 dark:text-white/20">
-                {filtered.length === projects.length
-                  ? `${projects.length} projeto${projects.length !== 1 ? "s" : ""}`
-                  : `${filtered.length} de ${projects.length}`}
-              </p>
-            )}
           </section>
         </div>
       </main>

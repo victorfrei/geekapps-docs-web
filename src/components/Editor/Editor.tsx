@@ -721,10 +721,10 @@ export default function Editor() {
   }, [blocks, setSelectedBlock]);
 
   return (
-    <div className="w-full h-full">
+    <div className="w-full">
       <div
         ref={editorRef}
-        className="w-full h-full outline-none"
+        className="w-full min-h-96 outline-none"
         contentEditable
         suppressContentEditableWarning
       >
