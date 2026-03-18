@@ -12,6 +12,7 @@
  */
 
 import type { LucideIcon } from "lucide-react";
+import Link from "next/link";
 
 interface SpaceCardProps {
   label: string;
@@ -28,7 +29,7 @@ export function SpaceCard({
   href = "#",
 }: SpaceCardProps) {
   return (
-    <a
+    <Link
       href={href}
       className={`flex h-32 w-44 flex-col justify-between rounded-xl p-4 transition-opacity hover:opacity-90 ${bgClass}`}
     >
@@ -36,6 +37,6 @@ export function SpaceCard({
         <Icon className="size-4 text-white" />
       </div>
       <p className="text-sm font-medium text-white">{label}</p>
-    </a>
+    </Link>
   );
 }

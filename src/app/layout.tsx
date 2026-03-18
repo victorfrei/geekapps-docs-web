@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { DM_Sans } from "next/font/google";
-import { ThemeManagerProvider } from "@/contexts/ThemeManager";
 import { EditorManagerProvider } from "@/contexts/EditorManager";
+import { SidebarManagerProvider } from "@/contexts/SidebarManager";
+import { ThemeManagerProvider } from "@/contexts/ThemeManager";
 
 export const metadata: Metadata = {
   title: "GeekApps Docs",
@@ -25,11 +26,13 @@ export default function RootLayout({
     <html lang="pt-BR" className="w-full h-full">
       <ThemeManagerProvider>
         <EditorManagerProvider>
-          <body
-            className={`antialiased transition-colors duration-500 h-full ${DMSans.variable}`}
-          >
-            {children}
-          </body>
+          <SidebarManagerProvider>
+            <body
+              className={`antialiased transition-colors duration-500 h-full ${DMSans.variable}`}
+            >
+              {children}
+            </body>
+          </SidebarManagerProvider>
         </EditorManagerProvider>
       </ThemeManagerProvider>
     </html>

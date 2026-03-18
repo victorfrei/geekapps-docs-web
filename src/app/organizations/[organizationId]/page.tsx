@@ -7,6 +7,7 @@ import { use, useEffect, useRef, useState } from "react";
 import { FloatingBar } from "@/components/dashboard/FloatingBar";
 import { ProjectCard } from "@/components/dashboard/ProjectCard";
 import { Sidebar } from "@/components/dashboard/Sidebar";
+import { useSidebar } from "@/contexts/SidebarManager";
 import { createPageId, createVersionId } from "@/lib/field-utils";
 import { getOrganization, organizations, type Project } from "@/lib/mock-data";
 
@@ -197,6 +198,8 @@ function ProjectsView({ orgId }: { orgId: string }) {
   const org = getOrganization(orgId)
   if (!org) notFound();
   const [projects, setProjects] = useState<Project[]>(org.projects);
+  const { setSelectedOrgId } = useSidebar();
+  useEffect(() => { setSelectedOrgId(orgId); }, [orgId, setSelectedOrgId]);
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
 

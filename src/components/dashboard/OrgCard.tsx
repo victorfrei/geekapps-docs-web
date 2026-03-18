@@ -12,6 +12,7 @@
  */
 
 import { BuildingIcon } from "lucide-react";
+import Link from "next/link";
 import type { Organization } from "@/lib/mock-data";
 
 const PALETTE = [
@@ -30,7 +31,7 @@ interface OrgCardProps {
 
 export function OrgCard({ org, index }: OrgCardProps) {
   return (
-    <a
+    <Link
       href={`/organizations/${org.id}`}
       className="group flex h-44 flex-col justify-between rounded-xl border border-gray-100 bg-white p-4 shadow-sm transition-all duration-150 hover:border-gray-200 hover:shadow-md dark:border-white/6 dark:bg-[#141415] dark:shadow-none dark:hover:border-white/12 dark:hover:bg-white/2"
     >
@@ -48,6 +49,6 @@ export function OrgCard({ org, index }: OrgCardProps) {
           {org.projects.length} projeto{org.projects.length !== 1 ? "s" : ""}
         </p>
       </div>
-    </a>
+    </Link>
   );
 }

@@ -6,11 +6,13 @@ import {
   SearchIcon,
   XIcon,
 } from "lucide-react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
 import { ChecklistItem } from "@/components/dashboard/ChecklistItem";
 import { FloatingBar } from "@/components/dashboard/FloatingBar";
 import { Sidebar } from "@/components/dashboard/Sidebar";
+import { useSidebar } from "@/contexts/SidebarManager";
 import { type Organization, organizations as allOrgs } from "@/lib/mock-data";
 
 // ─── Shared input / label classes ──────────────────────────────────────────────
@@ -136,9 +138,11 @@ export default function OrganizationsPage() {
   const [creatingOrg, setCreatingOrg] = useState(false);
   const [showGetStarted, setShowGetStarted] = useState(true);
   const [query, setQuery] = useState("");
+  const { selectedOrgId } = useSidebar();
 
-  // Flat list of all docs across all orgs
-  const allDocs = orgs.flatMap((org) =>
+  // Docs from the selected org only (or all orgs if none selected)
+  const visibleOrg = selectedOrgId ? orgs.find((o) => o.id === selectedOrgId) : null;
+  const allDocs = (visibleOrg ? [visibleOrg] : orgs).flatMap((org) =>
     org.projects.map((proj) => ({ ...proj, orgId: org.id, orgName: org.name })),
   );
 
@@ -162,8 +166,7 @@ export default function OrganizationsPage() {
         )}
       </AnimatePresence>
 
-      {/* Sidebar — no current org, shows org switcher dropdown */}
-      <Sidebar orgs={orgs} />
+      <Sidebar orgs={orgs} currentOrgId={selectedOrgId ?? undefined} />
 
       <main className="flex-1 overflow-y-auto pb-28">
         <div className="mx-auto max-w-4xl px-10 py-8">
@@ -251,7 +254,7 @@ export default function OrganizationsPage() {
             {filteredDocs.length > 0 ? (
               <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 dark:divide-white/6 dark:border-white/8">
                 {filteredDocs.map((doc) => (
-                  <a
+                  <Link
                     key={`${doc.orgId}-${doc.id}`}
                     href={`/organizations/${doc.orgId}/projects/${doc.id}`}
                     className="flex items-center gap-4 px-4 py-3 no-underline transition-colors hover:bg-gray-50 first:rounded-t-xl last:rounded-b-xl dark:hover:bg-white/3"
@@ -274,7 +277,7 @@ export default function OrganizationsPage() {
                     >
                       {doc.environment}
                     </span>
-                  </a>
+                  </Link>
                 ))}
               </div>
             ) : (

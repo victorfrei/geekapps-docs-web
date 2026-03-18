@@ -9,6 +9,7 @@
  */
 
 import { ChevronRightIcon } from "lucide-react";
+import Link from "next/link";
 
 interface SectionHeadingProps {
   label: string;
@@ -17,12 +18,12 @@ interface SectionHeadingProps {
 
 export function SectionHeading({ label, href = "#" }: SectionHeadingProps) {
   return (
-    <a
+    <Link
       href={href}
       className="inline-flex items-center gap-0.5 text-sm font-semibold text-gray-900 transition-colors hover:text-gray-600 dark:text-white dark:hover:text-white/70"
     >
       {label}
       <ChevronRightIcon className="size-4" />
-    </a>
+    </Link>
   );
 }

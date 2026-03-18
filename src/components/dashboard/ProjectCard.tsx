@@ -14,6 +14,7 @@
  */
 
 import { GlobeIcon } from "lucide-react";
+import Link from "next/link";
 import type { Project } from "@/lib/mock-data";
 
 const PALETTE = [
@@ -47,7 +48,7 @@ export function ProjectCard({ project, orgId, index, listMode }: ProjectCardProp
 
   if (listMode) {
     return (
-      <a
+      <Link
         href={`/organizations/${orgId}/projects/${project.id}`}
         className="flex items-center gap-4 px-4 py-3 no-underline transition-colors hover:bg-gray-50 first:rounded-t-xl last:rounded-b-xl dark:hover:bg-white/3"
       >
@@ -69,12 +70,12 @@ export function ProjectCard({ project, orgId, index, listMode }: ProjectCardProp
         >
           {project.environment}
         </span>
-      </a>
+      </Link>
     );
   }
 
   return (
-    <a
+    <Link
       href={`/organizations/${orgId}/projects/${project.id}`}
       className="group flex h-44 flex-col justify-between rounded-xl border border-gray-100 bg-white p-4 shadow-sm transition-all duration-150 hover:border-gray-200 hover:shadow-md dark:border-white/6 dark:bg-[#141415] dark:shadow-none dark:hover:border-white/12 dark:hover:bg-white/2"
     >
@@ -104,6 +105,6 @@ export function ProjectCard({ project, orgId, index, listMode }: ProjectCardProp
           {totalRoutes} rota{totalRoutes !== 1 ? "s" : ""}
         </p>
       </div>
-    </a>
+    </Link>
   );
 }
