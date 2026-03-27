@@ -28,7 +28,10 @@
       "Bash(bun run:*)",
       "Bash(npx biome:*)",
       "Bash(./node_modules/.bin/biome check:*)",
-      "Bash(grep -r import.*Link.*from.*next /Users/victorfreire/Desktop/geekapps/geekapps-docs-web/src)"
+      "Bash(grep -r import.*Link.*from.*next /Users/victorfreire/Desktop/geekapps/geekapps-docs-web/src)",
+      "Bash(npx tsc:*)",
+      "Bash(timeout 15 bun dev)",
+      "Bash(bun add:*)"
     ]
   }
 }

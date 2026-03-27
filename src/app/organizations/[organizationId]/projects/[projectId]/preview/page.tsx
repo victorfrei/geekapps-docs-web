@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import ThemeSwitch from "@/components/ThemeSwitch";
+import { DocSiteViewerPage } from "@/components/doc-site/DocSiteViewerPage";
 import { getOrganization, getProject } from "@/lib/mock-data";
 
 export default async function ProjectPreviewPage({
@@ -15,5 +15,5 @@ export default async function ProjectPreviewPage({
     notFound();
   }
 
-  return <ThemeSwitch />;
+  return <DocSiteViewerPage projectId={projectId} />;
 }

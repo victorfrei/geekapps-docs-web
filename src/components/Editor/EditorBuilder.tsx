@@ -66,7 +66,7 @@ export default function EditorBuilder() {
   const { blocks } = useEditor();
 
   return (
-    <div className="flex flex-col justify-start items-start max-w-4xl pt-5 pb-80 font-dm-sans caret-blue-500 mx-auto">
+    <div className="flex flex-col justify-start items-start pt-5 pb-80 font-dm-sans caret-blue-500 mx-auto">
       {blocks.map((block) => {
         return (
           <div

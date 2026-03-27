@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { ProjectEditorShell } from "@/components/dashboard/ProjectEditorShell";
+import { DocSiteEditorPage } from "@/components/doc-site/DocSiteEditorPage";
 import { getOrganization, getProject } from "@/lib/mock-data";
 
 export default async function ProjectManagementPage({
@@ -13,5 +13,5 @@ export default async function ProjectManagementPage({
 
   if (!organization || !project) notFound();
 
-  return <ProjectEditorShell org={organization} project={project} />;
+  return <DocSiteEditorPage organizationId={organizationId} projectId={projectId} />;
 }

@@ -7,6 +7,7 @@ import {
   type SetStateAction,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { v4 as uuidv4 } from "uuid";
@@ -73,13 +74,20 @@ type EditorContextType = {
 
 const EditorContext = createContext<EditorContextType | null>(null);
 
-const EditorManagerProvider = ({ children }: { children: React.ReactNode }) => {
+const EditorManagerProvider = ({
+  children,
+  initialBlocks,
+}: {
+  children: React.ReactNode;
+  initialBlocks?: EditorBlock[];
+}) => {
   const [selectedBlock, setSelectedBlock] = useState<string | null>(null);
-  const [blocks, setBlocks] = useState<EditorBlock[]>([]);
+  const [blocks, setBlocks] = useState<EditorBlock[]>(initialBlocks ?? []);
   const [selectionRect, setSelectionRect] = useState<DOMRect | null>(null);
+  const hadInitialBlocks = useRef((initialBlocks?.length ?? 0) > 0);
 
   useEffect(() => {
-    if (blocks.length <= 0) {
+    if (blocks.length <= 0 && !hadInitialBlocks.current) {
       addBlock({ type: "p", content: [{ text: "" }] });
     }
   }, [blocks.length]);
