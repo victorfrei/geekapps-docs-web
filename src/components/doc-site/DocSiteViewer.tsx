@@ -103,7 +103,9 @@ export function DocSiteViewer() {
                       onClick={() => setSelectedPageId(prev.id)}
                       className="flex flex-col items-start rounded-xl border border-white/10 px-4 py-3 text-sm transition-colors hover:border-white/20"
                     >
-                      <span className="mb-0.5 text-xs text-white/30">Anterior</span>
+                      <span className="mb-0.5 text-xs text-white/30">
+                        Anterior
+                      </span>
                       <span className="text-white/75">← {prev.title}</span>
                     </button>
                   ) : (
@@ -115,7 +117,9 @@ export function DocSiteViewer() {
                       onClick={() => setSelectedPageId(next.id)}
                       className="flex flex-col items-end rounded-xl border border-white/10 px-4 py-3 text-sm transition-colors hover:border-white/20"
                     >
-                      <span className="mb-0.5 text-xs text-white/30">Próximo</span>
+                      <span className="mb-0.5 text-xs text-white/30">
+                        Próximo
+                      </span>
                       <span className="text-white/75">{next.title} →</span>
                     </button>
                   ) : (

@@ -149,9 +149,7 @@ function RenderBlock({ block }: { block: EditorBlock }) {
 
 export function DocBlockRenderer({ blocks }: { blocks: EditorBlock[] }) {
   if (!blocks?.length) {
-    return (
-      <p className="italic text-white/25">Nenhum conteúdo ainda.</p>
-    );
+    return <p className="italic text-white/25">Nenhum conteúdo ainda.</p>;
   }
   return (
     <div className="space-y-0.5">

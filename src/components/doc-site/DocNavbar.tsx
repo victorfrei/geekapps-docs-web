@@ -1,6 +1,12 @@
 "use client";
 
-import { LayoutGridIcon, Link2Icon, PencilIcon, PlusIcon, TrashIcon } from "lucide-react";
+import {
+  LayoutGridIcon,
+  Link2Icon,
+  PencilIcon,
+  PlusIcon,
+  TrashIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { DocIcon } from "@/lib/doc-site-icons";
 import type {
@@ -83,14 +89,22 @@ function SectionRow({
             className="shrink-0 flex items-center justify-center rounded p-0.5 hover:bg-white/10"
           >
             {section.icon ? (
-              <DocIcon name={section.icon} size={11} className="text-white/25" />
+              <DocIcon
+                name={section.icon}
+                size={17}
+                className="text-white/25"
+              />
             ) : (
               <div className="size-[11px] rounded-sm border border-dashed border-white/20" />
             )}
           </button>
         ) : (
           section.icon && (
-            <DocIcon name={section.icon} size={11} className="shrink-0 text-white/25" />
+            <DocIcon
+              name={section.icon}
+              size={17}
+              className="shrink-0 text-white/25"
+            />
           )
         )}
 
@@ -208,15 +222,20 @@ function SectionRow({
                 {mode === "editor" ? (
                   <button
                     type="button"
-                    onClick={(e) => { e.stopPropagation(); setIconPicker(page.id); }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIconPicker(page.id);
+                    }}
                     title="Alterar ícone"
                     className="shrink-0 flex items-center justify-center rounded p-0.5 hover:bg-white/10"
                   >
                     {page.icon ? (
                       <DocIcon
                         name={page.icon}
-                        size={13}
-                        className={isActive ? "text-emerald-400" : "text-white/35"}
+                        size={16}
+                        className={
+                          isActive ? "text-emerald-400" : "text-white/35"
+                        }
                       />
                     ) : (
                       <div className="size-[13px] rounded-sm border border-dashed border-white/20" />
@@ -226,8 +245,12 @@ function SectionRow({
                   page.icon && (
                     <DocIcon
                       name={page.icon}
-                      size={13}
-                      className={isActive ? "shrink-0 text-emerald-400" : "shrink-0 text-white/35"}
+                      size={16}
+                      className={
+                        isActive
+                          ? "shrink-0 text-emerald-400"
+                          : "shrink-0 text-white/35"
+                      }
                     />
                   )
                 )}
@@ -263,7 +286,9 @@ function SectionRow({
                     }}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
-                        onUpdatePageMeta?.(page.id, { title: editingPageTitle });
+                        onUpdatePageMeta?.(page.id, {
+                          title: editingPageTitle,
+                        });
                         setEditingPageId(null);
                       }
                       if (e.key === "Escape") setEditingPageId(null);

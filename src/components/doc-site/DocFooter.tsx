@@ -16,9 +16,19 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVerticalIcon, Link2Icon, PencilIcon, PlusIcon, TrashIcon } from "lucide-react";
+import {
+  GripVerticalIcon,
+  Link2Icon,
+  PencilIcon,
+  PlusIcon,
+  TrashIcon,
+} from "lucide-react";
 import { useRef, useState } from "react";
-import type { DocFooterConfig, DocFooterLink, SocialPlatform } from "@/lib/doc-site-types";
+import type {
+  DocFooterConfig,
+  DocFooterLink,
+  SocialPlatform,
+} from "@/lib/doc-site-types";
 import { ContextMenu, useContextMenu } from "./ContextMenu";
 import { InlineEdit } from "./InlineEdit";
 
@@ -110,12 +120,18 @@ function EditableLink({
       {
         label: "Editar texto",
         icon: <PencilIcon className="size-3.5" />,
-        onClick: () => { setLabelVal(link.label); setEditingLabel(true); },
+        onClick: () => {
+          setLabelVal(link.label);
+          setEditingLabel(true);
+        },
       },
       {
         label: "Editar link",
         icon: <Link2Icon className="size-3.5" />,
-        onClick: () => { setHrefVal(link.href); setEditingHref(true); },
+        onClick: () => {
+          setHrefVal(link.href);
+          setEditingHref(true);
+        },
       },
       {
         label: "Remover",
@@ -133,9 +149,15 @@ function EditableLink({
         autoFocus
         value={labelVal}
         onChange={(e) => setLabelVal(e.target.value)}
-        onBlur={() => { onSaveLabel(labelVal); setEditingLabel(false); }}
+        onBlur={() => {
+          onSaveLabel(labelVal);
+          setEditingLabel(false);
+        }}
         onKeyDown={(e) => {
-          if (e.key === "Enter") { onSaveLabel(labelVal); setEditingLabel(false); }
+          if (e.key === "Enter") {
+            onSaveLabel(labelVal);
+            setEditingLabel(false);
+          }
           if (e.key === "Escape") setEditingLabel(false);
         }}
         className={`rounded border border-emerald-500/40 bg-transparent outline-none ${className ?? ""}`}
@@ -163,9 +185,15 @@ function EditableLink({
             type="text"
             value={hrefVal}
             onChange={(e) => setHrefVal(e.target.value)}
-            onBlur={() => { onSaveHref(hrefVal); setEditingHref(false); }}
+            onBlur={() => {
+              onSaveHref(hrefVal);
+              setEditingHref(false);
+            }}
             onKeyDown={(e) => {
-              if (e.key === "Enter") { onSaveHref(hrefVal); setEditingHref(false); }
+              if (e.key === "Enter") {
+                onSaveHref(hrefVal);
+                setEditingHref(false);
+              }
               if (e.key === "Escape") setEditingHref(false);
             }}
             placeholder="https://... ou /rota"
@@ -196,8 +224,14 @@ function SortableLink({
   onRemove: () => void;
   className?: string;
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: link.id });
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: link.id });
 
   return (
     <div
@@ -297,7 +331,10 @@ export function DocFooter({ config, mode, onUpdate }: DocFooterProps) {
         ...c,
         columns: c.columns.map((col) => {
           if (col.id === sourceCol.id) {
-            return { ...col, links: col.links.filter((l) => l.id !== activeId) };
+            return {
+              ...col,
+              links: col.links.filter((l) => l.id !== activeId),
+            };
           }
           if (col.id === targetCol.id) {
             const newLinks = [...col.links];
@@ -327,7 +364,9 @@ export function DocFooter({ config, mode, onUpdate }: DocFooterProps) {
                 placeholder="Logo"
               />
             ) : (
-              <p className="text-sm font-semibold text-white">{config.logoText}</p>
+              <p className="text-sm font-semibold text-white">
+                {config.logoText}
+              </p>
             )}
           </div>
 
@@ -378,7 +417,9 @@ export function DocFooter({ config, mode, onUpdate }: DocFooterProps) {
                                       ? {
                                           ...cc,
                                           links: cc.links.map((l) =>
-                                            l.id === link.id ? { ...l, label: v } : l,
+                                            l.id === link.id
+                                              ? { ...l, label: v }
+                                              : l,
                                           ),
                                         }
                                       : cc,
@@ -393,7 +434,9 @@ export function DocFooter({ config, mode, onUpdate }: DocFooterProps) {
                                       ? {
                                           ...cc,
                                           links: cc.links.map((l) =>
-                                            l.id === link.id ? { ...l, href: v } : l,
+                                            l.id === link.id
+                                              ? { ...l, href: v }
+                                              : l,
                                           ),
                                         }
                                       : cc,
@@ -407,7 +450,9 @@ export function DocFooter({ config, mode, onUpdate }: DocFooterProps) {
                                     cc.id === col.id
                                       ? {
                                           ...cc,
-                                          links: cc.links.filter((l) => l.id !== link.id),
+                                          links: cc.links.filter(
+                                            (l) => l.id !== link.id,
+                                          ),
                                         }
                                       : cc,
                                   ),
@@ -432,7 +477,11 @@ export function DocFooter({ config, mode, onUpdate }: DocFooterProps) {
                                     ...cc,
                                     links: [
                                       ...cc.links,
-                                      { id: crypto.randomUUID(), label: "Novo link", href: "#" },
+                                      {
+                                        id: crypto.randomUUID(),
+                                        label: "Novo link",
+                                        href: "#",
+                                      },
                                     ],
                                   }
                                 : cc,
@@ -468,6 +517,7 @@ export function DocFooter({ config, mode, onUpdate }: DocFooterProps) {
                     <li key={link.id}>
                       <a
                         href={link.href}
+                        target={link.href.includes("#") ? undefined : "_blank"}
                         className="text-sm text-white/40 transition-colors hover:text-white/75"
                       >
                         {link.label}
@@ -489,7 +539,11 @@ export function DocFooter({ config, mode, onUpdate }: DocFooterProps) {
                     ...c,
                     columns: [
                       ...c.columns,
-                      { id: crypto.randomUUID(), title: "Nova coluna", links: [] },
+                      {
+                        id: crypto.randomUUID(),
+                        title: "Nova coluna",
+                        links: [],
+                      },
                     ],
                   }))
                 }
@@ -519,7 +573,11 @@ export function DocFooter({ config, mode, onUpdate }: DocFooterProps) {
           {/* Socials */}
           <div className="flex items-center gap-4">
             {config.socials.map((s) => (
-              <a key={s.id} href={s.href} className="text-white/30 transition-colors hover:text-white/70">
+              <a
+                key={s.id}
+                href={s.href}
+                className="text-white/30 transition-colors hover:text-white/70"
+              >
                 <SocialSvg platform={s.platform} />
               </a>
             ))}
@@ -560,6 +618,7 @@ export function DocFooter({ config, mode, onUpdate }: DocFooterProps) {
                 <a
                   key={link.id}
                   href={link.href}
+                  target={link.href.includes("#") ? undefined : "_blank"}
                   className="text-xs text-white/30 transition-colors hover:text-white/70"
                 >
                   {link.label}
@@ -574,7 +633,11 @@ export function DocFooter({ config, mode, onUpdate }: DocFooterProps) {
                     ...c,
                     legalLinks: [
                       ...c.legalLinks,
-                      { id: crypto.randomUUID(), label: "Novo link", href: "#" },
+                      {
+                        id: crypto.randomUUID(),
+                        label: "Novo link",
+                        href: "#",
+                      },
                     ],
                   }))
                 }
@@ -608,7 +671,10 @@ function ColumnTitle({
     return (
       <InlineEdit
         value={title}
-        onSave={(v) => { onSave(v); setEditing(false); }}
+        onSave={(v) => {
+          onSave(v);
+          setEditing(false);
+        }}
         className="mb-3 text-xs font-semibold uppercase tracking-wider text-white/45"
         placeholder="Título"
       />
