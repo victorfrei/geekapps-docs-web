@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ChevronRight,
   FileTextIcon,
   PlusIcon,
   SearchIcon,
@@ -10,10 +11,14 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
 import { ChecklistItem } from "@/components/dashboard/ChecklistItem";
-import { FloatingBar } from "@/components/dashboard/FloatingBar";
-import { Sidebar } from "@/components/dashboard/Sidebar";
 import { useSidebar } from "@/contexts/SidebarManager";
-import { type Organization, organizations as allOrgs } from "@/lib/mock-data";
+import {
+  type Organization,
+  organizations as allOrgs,
+  getOrganization,
+} from "@/lib/mock-data";
+import { notFound, useParams } from "next/navigation";
+import Avatar from "@/components/Avatar";
 
 // ─── Shared input / label classes ──────────────────────────────────────────────
 const INPUT =
@@ -138,10 +143,19 @@ export default function OrganizationsPage() {
   const [creatingOrg, setCreatingOrg] = useState(false);
   const [showGetStarted, setShowGetStarted] = useState(true);
   const [query, setQuery] = useState("");
-  const { selectedOrgId } = useSidebar();
+
+  const { organizationId } = useParams() as { organizationId: string };
+
+  const organization = getOrganization(organizationId);
+
+  if (!organization) {
+    return notFound();
+  }
 
   // Docs from the selected org only (or all orgs if none selected)
-  const visibleOrg = selectedOrgId ? orgs.find((o) => o.id === selectedOrgId) : null;
+  const visibleOrg = organization.id
+    ? orgs.find((o) => o.id === organization.id)
+    : null;
   const allDocs = (visibleOrg ? [visibleOrg] : orgs).flatMap((org) =>
     org.projects.map((proj) => ({ ...proj, orgId: org.id, orgName: org.name })),
   );
@@ -153,7 +167,16 @@ export default function OrganizationsPage() {
   );
 
   return (
-    <div className="flex min-h-screen bg-white dark:bg-[#0a0a0b]">
+    <div className="flex flex-col min-h-screen bg-white dark:bg-[#0a0a0b]">
+      <div className="top-0 left-0 bg-background w-screen h-16 z-42 flex justify-between py-2 px-6">
+        <div></div>
+        <Avatar
+          name="Victor Freire"
+          menuDisplayName="Victor"
+          menuEmail="vic.frei2@gmail.com"
+        />
+      </div>
+
       <AnimatePresence>
         {creatingOrg && (
           <CreateOrgModal
@@ -166,15 +189,13 @@ export default function OrganizationsPage() {
         )}
       </AnimatePresence>
 
-      <Sidebar orgs={orgs} currentOrgId={selectedOrgId ?? undefined} />
-
       <main className="flex-1 overflow-y-auto pb-28">
         <div className="mx-auto max-w-4xl px-10 py-8">
           {/* ── Header ─────────────────────────────────────────────────────── */}
           <header className="mb-8 flex items-center justify-between">
             <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
               <span aria-hidden>🌤️</span>
-              <span>Bom dia, Sam Lee</span>
+              <span>Bom dia, Victor Freire</span>
             </h1>
             <div className="flex items-center gap-2">
               <button
@@ -247,7 +268,8 @@ export default function OrganizationsPage() {
                 Documentos
               </h2>
               <span className="text-[11px] text-gray-400 dark:text-white/25">
-                {filteredDocs.length} documento{filteredDocs.length !== 1 ? "s" : ""}
+                {filteredDocs.length} documento
+                {filteredDocs.length !== 1 ? "s" : ""}
               </span>
             </div>
 
@@ -256,7 +278,7 @@ export default function OrganizationsPage() {
                 {filteredDocs.map((doc) => (
                   <Link
                     key={`${doc.orgId}-${doc.id}`}
-                    href={`/organizations/${doc.orgId}/projects/${doc.id}`}
+                    href={`/${doc.orgId}/documents/${doc.id}`}
                     className="flex items-center gap-4 px-4 py-3 no-underline transition-colors hover:bg-gray-50 first:rounded-t-xl last:rounded-b-xl dark:hover:bg-white/3"
                   >
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 dark:bg-indigo-500/10">
@@ -293,8 +315,6 @@ export default function OrganizationsPage() {
           </section>
         </div>
       </main>
-
-      <FloatingBar />
     </div>
   );
 }

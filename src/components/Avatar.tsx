@@ -100,7 +100,9 @@ export default function Avatar({
 
   // ── Image element ──────────────────────────────────────────────────────────
   const imgEl = (
-    <div className={`shrink-0 overflow-hidden rounded-full ${className ?? ""}`}>
+    <div
+      className={`shrink-0 overflow-hidden rounded-full size-10 ${className ?? ""}`}
+    >
       <Image
         width={size}
         height={size}

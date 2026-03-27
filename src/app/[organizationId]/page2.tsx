@@ -4,7 +4,6 @@ import { PlusIcon, SearchIcon, XIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { notFound } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
-import { FloatingBar } from "@/components/dashboard/FloatingBar";
 import { ProjectCard } from "@/components/dashboard/ProjectCard";
 import { Sidebar } from "@/components/dashboard/Sidebar";
 import { useSidebar } from "@/contexts/SidebarManager";
@@ -195,11 +194,13 @@ export default function OrganizationProjectsPage({
 
 // ─── Inner view (uses client state) ────────────────────────────────────────────
 function ProjectsView({ orgId }: { orgId: string }) {
-  const org = getOrganization(orgId)
+  const org = getOrganization(orgId);
   if (!org) notFound();
   const [projects, setProjects] = useState<Project[]>(org.projects);
   const { setSelectedOrgId } = useSidebar();
-  useEffect(() => { setSelectedOrgId(orgId); }, [orgId, setSelectedOrgId]);
+  useEffect(() => {
+    setSelectedOrgId(orgId);
+  }, [orgId, setSelectedOrgId]);
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
 
@@ -361,8 +362,6 @@ function ProjectsView({ orgId }: { orgId: string }) {
           </section>
         </div>
       </main>
-
-      <FloatingBar />
     </div>
   );
 }

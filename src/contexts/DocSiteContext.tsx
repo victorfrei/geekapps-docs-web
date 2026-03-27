@@ -14,10 +14,88 @@ import type {
   DocFooterConfig,
   DocNavPage,
   DocNavSection,
+  DocPage,
   DocSiteConfig,
   DocSiteState,
   LucideIconName,
 } from "@/lib/doc-site-types";
+
+// ── Pure helpers for recursive DocNavPage tree operations ─────────────────────
+
+function updateNavPageRecursive(
+  pages: DocNavPage[],
+  pageId: string,
+  data: Partial<Pick<DocNavPage, "title" | "slug" | "icon">>,
+): DocNavPage[] {
+  return pages.map((p) => {
+    if (p.id === pageId) return { ...p, ...data };
+    if (p.children?.length) {
+      return { ...p, children: updateNavPageRecursive(p.children, pageId, data) };
+    }
+    return p;
+  });
+}
+
+function addChildToNavPage(
+  pages: DocNavPage[],
+  parentId: string,
+  child: DocNavPage,
+): DocNavPage[] {
+  return pages.map((p) => {
+    if (p.id === parentId) return { ...p, children: [...(p.children ?? []), child] };
+    if (p.children?.length) {
+      return { ...p, children: addChildToNavPage(p.children, parentId, child) };
+    }
+    return p;
+  });
+}
+
+function getAllDescendantIds(page: DocNavPage): string[] {
+  if (!page.children?.length) return [];
+  return page.children.flatMap((c) => [c.id, ...getAllDescendantIds(c)]);
+}
+
+function removeNavPageRecursive(
+  pages: DocNavPage[],
+  pageId: string,
+): { pages: DocNavPage[]; removedIds: string[] } {
+  const removedIds: string[] = [];
+  const filtered: DocNavPage[] = [];
+  for (const p of pages) {
+    if (p.id === pageId) {
+      removedIds.push(pageId, ...getAllDescendantIds(p));
+    } else if (p.children?.length) {
+      const result = removeNavPageRecursive(p.children, pageId);
+      removedIds.push(...result.removedIds);
+      filtered.push({ ...p, children: result.pages });
+    } else {
+      filtered.push(p);
+    }
+  }
+  return { pages: filtered, removedIds };
+}
+
+function reorderChildPages(
+  pages: DocNavPage[],
+  parentId: string,
+  orderedIds: string[],
+): DocNavPage[] {
+  return pages.map((p) => {
+    if (p.id === parentId) {
+      const childMap = Object.fromEntries((p.children ?? []).map((c) => [c.id, c]));
+      return {
+        ...p,
+        children: orderedIds.map((id) => childMap[id]).filter(Boolean) as DocNavPage[],
+      };
+    }
+    if (p.children?.length) {
+      return { ...p, children: reorderChildPages(p.children, parentId, orderedIds) };
+    }
+    return p;
+  });
+}
+
+// ── Context type ──────────────────────────────────────────────────────────────
 
 interface DocSiteContextType {
   projectId: string;
@@ -43,6 +121,8 @@ interface DocSiteContextType {
     data: Partial<Pick<DocNavPage, "title" | "slug" | "icon">>,
   ) => void;
   reorderPages: (sectionId: string, orderedPageIds: string[]) => void;
+  addSubPage: (parentPageId: string) => void;
+  reorderSubPages: (parentPageId: string, orderedChildIds: string[]) => void;
   updatePageBlocks: (pageId: string, blocks: EditorBlock[]) => void;
   updateFooter: (footer: DocFooterConfig) => void;
   publish: () => void;
@@ -58,7 +138,6 @@ export function DocSiteProvider({
   children: React.ReactNode;
 }) {
   // Defer localStorage load to after mount to avoid SSR/client hydration mismatch.
-  // Both server and client render null children until mounted=true.
   const [mounted, setMounted] = useState(false);
   const [state, setState] = useState<DocSiteState>({
     draft: {
@@ -147,7 +226,9 @@ export function DocSiteProvider({
     (sectionId: string) => {
       mutateDraft((d) => {
         const sec = d.navbar.find((s) => s.id === sectionId);
-        const ids = new Set(sec?.pages.map((p) => p.id) ?? []);
+        const ids = new Set(
+          sec?.pages.flatMap((p) => [p.id, ...getAllDescendantIds(p)]) ?? [],
+        );
         const pages = { ...d.pages };
         for (const id of ids) delete pages[id];
         return {
@@ -175,7 +256,7 @@ export function DocSiteProvider({
       const pageId = crypto.randomUUID();
       const slug = `pagina-${pageId.slice(0, 6)}`;
       const navPage: DocNavPage = { id: pageId, slug, title: "Nova página" };
-      const docPage = {
+      const docPage: DocPage = {
         id: pageId,
         slug,
         title: "Nova página",
@@ -202,22 +283,17 @@ export function DocSiteProvider({
   const removePage = useCallback(
     (pageId: string) => {
       mutateDraft((d) => {
+        let removedIds: string[] = [];
+        const newNavbar = d.navbar.map((s) => {
+          const result = removeNavPageRecursive(s.pages, pageId);
+          removedIds = [...removedIds, ...result.removedIds];
+          return { ...s, pages: result.pages };
+        });
         const pages = { ...d.pages };
-        delete pages[pageId];
-        return {
-          ...d,
-          navbar: d.navbar.map((s) => ({
-            ...s,
-            pages: s.pages.filter((p) => p.id !== pageId),
-          })),
-          pages,
-        };
+        for (const id of removedIds) delete pages[id];
+        return { ...d, navbar: newNavbar, pages };
       });
-      setSelectedPageId((prev) => {
-        if (prev !== pageId) return prev;
-        // fall back to first page in draft (captured by closure at call time)
-        return null;
-      });
+      setSelectedPageId((prev) => (prev === pageId ? null : prev));
     },
     [mutateDraft],
   );
@@ -231,9 +307,7 @@ export function DocSiteProvider({
         ...d,
         navbar: d.navbar.map((s) => ({
           ...s,
-          pages: s.pages.map((p) =>
-            p.id === pageId ? { ...p, ...data } : p,
-          ),
+          pages: updateNavPageRecursive(s.pages, pageId, data),
         })),
         pages: {
           ...d.pages,
@@ -246,8 +320,6 @@ export function DocSiteProvider({
     [mutateDraft],
   );
 
-  // updatePageBlocks uses setState directly to avoid triggering the mutateDraft
-  // debounce on every keystroke — blocks auto-save via the same debounce path.
   const reorderPages = useCallback(
     (sectionId: string, orderedPageIds: string[]) => {
       mutateDraft((d) => ({
@@ -257,7 +329,7 @@ export function DocSiteProvider({
           const pageMap = Object.fromEntries(s.pages.map((p) => [p.id, p]));
           return {
             ...s,
-            pages: orderedPageIds.map((id) => pageMap[id]).filter(Boolean),
+            pages: orderedPageIds.map((id) => pageMap[id]).filter(Boolean) as DocNavPage[],
           };
         }),
       }));
@@ -265,6 +337,51 @@ export function DocSiteProvider({
     [mutateDraft],
   );
 
+  const addSubPage = useCallback(
+    (parentPageId: string) => {
+      const childId = crypto.randomUUID();
+      const slug = `sub-${childId.slice(0, 6)}`;
+      const navPage: DocNavPage = { id: childId, slug, title: "Nova sub-página" };
+      const docPage: DocPage = {
+        id: childId,
+        slug,
+        title: "Nova sub-página",
+        blocks: [
+          {
+            id: crypto.randomUUID(),
+            type: "p" as const,
+            content: [{ text: "" }],
+          },
+        ],
+      };
+      mutateDraft((d) => ({
+        ...d,
+        navbar: d.navbar.map((s) => ({
+          ...s,
+          pages: addChildToNavPage(s.pages, parentPageId, navPage),
+        })),
+        pages: { ...d.pages, [childId]: docPage },
+      }));
+      setSelectedPageId(childId);
+    },
+    [mutateDraft],
+  );
+
+  const reorderSubPages = useCallback(
+    (parentPageId: string, orderedChildIds: string[]) => {
+      mutateDraft((d) => ({
+        ...d,
+        navbar: d.navbar.map((s) => ({
+          ...s,
+          pages: reorderChildPages(s.pages, parentPageId, orderedChildIds),
+        })),
+      }));
+    },
+    [mutateDraft],
+  );
+
+  // updatePageBlocks uses setState directly to avoid triggering the mutateDraft
+  // debounce on every keystroke — blocks auto-save via the same debounce path.
   const updatePageBlocks = useCallback(
     (pageId: string, blocks: EditorBlock[]) => {
       setState((prev) => ({
@@ -324,6 +441,8 @@ export function DocSiteProvider({
         removePage,
         updatePageMeta,
         reorderPages,
+        addSubPage,
+        reorderSubPages,
         updatePageBlocks,
         updateFooter,
         publish,

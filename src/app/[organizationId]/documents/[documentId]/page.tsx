@@ -5,13 +5,15 @@ import { getOrganization, getProject } from "@/lib/mock-data";
 export default async function ProjectManagementPage({
   params,
 }: {
-  params: Promise<{ organizationId: string; projectId: string }>;
+  params: Promise<{ organizationId: string; documentId: string }>;
 }) {
-  const { organizationId, projectId } = await params;
+  const { organizationId, documentId } = await params;
   const organization = getOrganization(organizationId);
-  const project = getProject(organizationId, projectId);
+  const project = getProject(organizationId, documentId);
 
   if (!organization || !project) notFound();
 
-  return <DocSiteEditorPage organizationId={organizationId} projectId={projectId} />;
+  return (
+    <DocSiteEditorPage organizationId={organizationId} projectId={documentId} />
+  );
 }

@@ -1,5 +1,6 @@
 import type { EditorBlock } from "@/contexts/EditorManager";
 
+
 export type LucideIconName =
   | "BookOpen"
   | "FileText"
@@ -45,6 +46,8 @@ export interface DocNavPage {
   slug: string;
   title: string;
   icon?: LucideIconName;
+  /** Nested sub-pages, rendered collapsibly under this page in the navbar. */
+  children?: DocNavPage[];
 }
 
 export interface DocNavSection {
@@ -58,6 +61,16 @@ export interface DocHeaderTab {
   id: string;
   label: string;
   href: string;
+}
+
+export type ActionButtonColor = "emerald" | "blue" | "violet" | "rose" | "amber" | "white";
+
+export interface DocActionButton {
+  id: string;
+  label: string;
+  href: string;
+  icon?: LucideIconName;
+  color?: ActionButtonColor;
 }
 
 export interface DocFooterLink {
@@ -102,7 +115,7 @@ export interface DocSiteConfig {
   header: {
     tabs: DocHeaderTab[];
     /** User-configurable CTA/action buttons on the right side of the header */
-    actionButtons: DocHeaderTab[];
+    actionButtons: DocActionButton[];
   };
   navbar: DocNavSection[];
   pages: Record<string, DocPage>;

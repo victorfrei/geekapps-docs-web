@@ -32,6 +32,7 @@ export function InlineEdit({
     return (
       <input
         autoFocus
+        size={Math.max(val.length, placeholder?.length ?? 0, 3)}
         value={val}
         onChange={(e) => setVal(e.target.value)}
         onBlur={() => {
@@ -46,7 +47,7 @@ export function InlineEdit({
           if (e.key === "Escape") setEditing(false);
         }}
         placeholder={placeholder}
-        className={`rounded border border-emerald-500/40 bg-transparent outline-none ${className ?? ""}`}
+        className={`border-b border-emerald-500/40 bg-transparent outline-none ${className ?? ""}`}
       />
     );
   }
