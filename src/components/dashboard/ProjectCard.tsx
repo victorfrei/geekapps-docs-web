@@ -15,7 +15,7 @@
 
 import { GlobeIcon } from "lucide-react";
 import Link from "next/link";
-import type { Project } from "@/lib/mock-data";
+import type { Project } from "@/lib/types";
 
 const PALETTE = [
   "bg-purple-100 text-purple-600 dark:bg-purple-500/20 dark:text-purple-400",
@@ -40,7 +40,12 @@ interface ProjectCardProps {
   listMode?: boolean;
 }
 
-export function ProjectCard({ project, orgId, index, listMode }: ProjectCardProps) {
+export function ProjectCard({
+  project,
+  orgId,
+  index,
+  listMode,
+}: ProjectCardProps) {
   const totalRoutes = project.versions.reduce(
     (vt, v) => vt + v.pages.reduce((pt, p) => pt + p.routes.length, 0),
     0,

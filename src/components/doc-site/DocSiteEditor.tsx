@@ -29,7 +29,7 @@ export function DocSiteEditor({
 }) {
   const {
     draft,
-    isDirty,
+    isSaving,
     lastSaved,
     selectedPageId,
     selectPage,
@@ -72,7 +72,12 @@ export function DocSiteEditor({
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-white dark:bg-[#0a0a0b]">
-      <DocCommandMenu config={draft} onSelectPage={selectPage} open={commandOpen} onOpenChange={setCommandOpen} />
+      <DocCommandMenu
+        config={draft}
+        onSelectPage={selectPage}
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
+      />
       {/* ── Header — logo, tabs, login/CTA, save status, preview, publish ── */}
       <DocHeader
         config={draft}
@@ -114,7 +119,9 @@ export function DocSiteEditor({
                 <div className="mb-5 flex items-center gap-1.5 px-22 text-xs text-gray-400 dark:text-white/30">
                   <span>{activeSection.title}</span>
                   <span>/</span>
-                  <span className="text-gray-600 dark:text-white/55">{activeNavPage.title}</span>
+                  <span className="text-gray-600 dark:text-white/55">
+                    {activeNavPage.title}
+                  </span>
                 </div>
               )}
 
@@ -190,7 +197,7 @@ export function DocSiteEditor({
       {/* Save status pill — fixed, doesn't affect layout */}
       <div className="pointer-events-none fixed bottom-5 right-5 z-50">
         <span className="flex items-center gap-1.5 rounded-full border border-gray-200 dark:border-white/10 bg-white dark:bg-[#1c1c1e] px-3 py-1.5 text-xs text-gray-400 dark:text-white/40 shadow-lg">
-          {isDirty ? (
+          {isSaving ? (
             "Salvando…"
           ) : lastSaved ? (
             <>

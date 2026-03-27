@@ -19,7 +19,7 @@
  */
 
 import { FileTextIcon, PlusIcon } from "lucide-react";
-import type { Project } from "@/lib/mock-data";
+import type { Project } from "@/lib/types";
 
 interface PageNavProps {
   versions: Project["versions"];

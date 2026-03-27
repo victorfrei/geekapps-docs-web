@@ -1,6 +1,10 @@
 import type { ActionButtonColor } from "@/lib/doc-site-types";
 
-export const PRESET_COLORS: { name: string; value: ActionButtonColor; cls: string }[] = [
+export const PRESET_COLORS: {
+  name: string;
+  value: ActionButtonColor;
+  cls: string;
+}[] = [
   { name: "Esmeralda", value: "emerald", cls: "bg-emerald-500" },
   { name: "Azul", value: "blue", cls: "bg-blue-500" },
   { name: "Violeta", value: "violet", cls: "bg-violet-500" },

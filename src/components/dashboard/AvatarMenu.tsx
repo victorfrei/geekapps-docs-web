@@ -20,12 +20,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import {
-  LogOutIcon,
-  MoonIcon,
-  SettingsIcon,
-  UserIcon,
-} from "lucide-react";
+import { LogOutIcon, MoonIcon, SettingsIcon, UserIcon } from "lucide-react";
 import Avatar from "@/components/Avatar";
 
 interface AvatarMenuProps {

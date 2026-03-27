@@ -1,0 +1,67 @@
+// Learn more about Prisma schema: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Organizations ────────────────────────────────────────────────────────────
+
+model Organizations {
+  id          String      @id @default(cuid())
+  name        String
+  slug        String      @unique
+  description String      @default("")
+  documents   Documents[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+// ─── Documents (formerly Project) ────────────────────────────────────────────
+// Identified by domain OR subdomain — no baseUrl needed.
+// config:          draft DocSiteConfig — updated on every auto-save
+// configPublished: snapshot of config at last publish — null until first publish
+
+model Documents {
+  id               String        @id @default(cuid())
+  name             String
+  description      String        @default("")
+  environment      Environment   @default(Sandbox)
+  domain           String?       @unique
+  subdomain        String?       @unique
+  config           Json?
+  configPublished  Json?
+  organizationId   String
+  organization     Organizations @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  pages            Pages[]
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+}
+
+enum Environment {
+  Sandbox
+  Production
+}
+
+// ─── Pages ────────────────────────────────────────────────────────────────────
+// content:   draft EditorBlock[] — updated on every save action
+// published: snapshot of blocks at last publish — null until first publish
+
+model Pages {
+  id         String    @id @default(cuid())
+  slug       String
+  title      String
+  order      Int       @default(0)
+  content    Json?
+  published  Json?
+  documentId String
+  document   Documents @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([documentId, slug])
+}

@@ -125,3 +125,73 @@ Reusable components for the Organizations home page. All use **light theme**.
 - **Label association**: always pair `<label htmlFor="id">` with `<input id="id">`.
 - **Icon badge palette**: `OrgCard` cycles through `PALETTE` array by `index % PALETTE.length` so colors auto-distribute.
 - **Imports**: Biome enforces sorted imports — dashboard components go after external libs, sorted alphabetically.
+
+## Database layer
+
+### Stack
+
+- **Prisma ORM** + **PostgreSQL** — schema em `prisma/schema.prisma`
+- Client singleton em `src/lib/prisma.ts` — nunca instanciar `PrismaClient` diretamente em outros arquivos
+- Funções de acesso a dados em `src/lib/data/` — server-only, sempre `async`
+- Tipos puros compartilhados (usados em Client Components) em `src/lib/types.ts`
+
+### Nomenclatura e schema
+
+- Tabelas no plural no DB: `Organizations`, `Documents`, `Pages`
+- O modelo antigo `Project` foi renomeado para `Document` (tipo `Project` em `src/lib/types.ts` mantido para compatibilidade com API Studio)
+- `Documents.config` (Json) — `DocSiteConfig` completo (navbar, header, footer, actionButtons)
+- `Pages.content` (Json) — `EditorBlock[]` draft (atualizado a cada save)
+- `Pages.published` (Json) — snapshot dos blocos no último publish
+- Arquivo de acesso: `src/lib/data/documents.ts`
+
+### Roteamento de documentos
+
+- **Dashboard editor**: `/{organizationId}/documents/{documentId}` — busca por `organizationId` + `documentId`
+- **Subdomínio**: `core-api.geekapps.dev` → rewrite para `/s/core-api` → busca por `Document.subdomain` (sem `organizationId`)
+- **Domínio customizado**: `docs.cliente.com` → detectado no proxy → busca por `Document.domain`
+- Um `Document` pode existir sem `domain`/`subdomain` (campos opcionais) enquanto não for publicado
+
+### Regras de migration
+
+- **NUNCA** criar ou editar arquivos em `prisma/migrations/` manualmente
+- Para criar/alterar modelos: edite `prisma/schema.prisma` e rode `bunx prisma migrate dev --name=<nome-descritivo>`
+- Para produção: `bunx prisma migrate deploy` (aplica migrations pendentes, nunca cria novas)
+- Após mudanças no schema: `bunx prisma generate` (roda automaticamente após `migrate dev`)
+
+### Scripts
+
+```bash
+bun run db:migrate   # prisma migrate dev (cria migration + aplica)
+bun run db:seed      # prisma db seed (popula banco com dados iniciais)
+bun run db:studio    # prisma studio (GUI do banco)
+bun run db:generate  # prisma generate (regenera client)
+```
+
+### Seed
+
+- Arquivo: `prisma/seed.ts`
+- Usa `upsert` com IDs estáveis (ex: `"org-geekapps"`, `"doc-core-api"`) — idempotente, pode ser re-executado
+- Rodar com: `bun run db:seed`
+
+### Server Actions
+
+- `src/lib/actions/pages.ts` — `savePageContent(pageId, blocks)`: salva draft de uma page no DB, retorna `{ savedAt }`
+- `src/lib/actions/documents.ts` — `publishDocument(documentId)`: copia `content → published` em todas as pages; `updateDocumentConfig(documentId, config)`: salva config do documento
+
+### DocSiteContext (`src/contexts/DocSiteContext.tsx`)
+
+- Recebe `initialData: DocSiteInitialData` via props do Server Component (dados do DB)
+- Sem localStorage — estado inicial sempre do banco
+- `updatePageBlocks(pageId, blocks)`: atualiza local imediatamente + debounce 800ms → chama `savePageContent`
+- `isSaving: boolean` — indica aguardando confirmação do DB
+- `lastSaved: string | null` — ISO string do último save confirmado pelo DB
+- `publishState: "idle" | "publishing" | "published"` — estado do botão publicar
+- `publish()` — chama `publishDocument`, seta estado para loading, depois "published" por 3s
+
+### Convenções de acesso a dados
+
+- Funções DAL retornam `null` quando não encontrado (padrão Prisma `findUnique`/`findFirst`) — o caller chama `notFound()`
+- Nunca importar `prisma` em Client Components (`"use client"`)
+- Para lookup por subdomínio: `getDocumentBySubdomain(subdomain)` em `src/lib/data/documents.ts`
+- Para lookup por domínio customizado: `getDocumentByDomain(domain)` em `src/lib/data/documents.ts`
+- `DocSiteInitialData.pageDbIds` — mapa `navPageId → dbPageId` (chave: ID usado no navbar/config, valor: ID da row no banco)

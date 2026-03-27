@@ -112,7 +112,11 @@ export function SectionRow({
             className="shrink-0 flex items-center justify-center rounded p-0.5 hover:bg-white/10"
           >
             {section.icon ? (
-              <DocIcon name={section.icon} size={14} className="text-white/40" />
+              <DocIcon
+                name={section.icon}
+                size={14}
+                className="text-white/40"
+              />
             ) : (
               <div className="size-[11px] rounded-sm border border-dashed border-white/20" />
             )}

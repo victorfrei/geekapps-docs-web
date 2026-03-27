@@ -52,7 +52,9 @@ export function DocHeader({
   const [activeTabId, setActiveTabId] = useState<string | null>(
     config.header.tabs[0]?.id ?? null,
   );
-  const [colorPickerForBtn, setColorPickerForBtn] = useState<string | null>(null);
+  const [colorPickerForBtn, setColorPickerForBtn] = useState<string | null>(
+    null,
+  );
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -215,7 +217,9 @@ export function DocHeader({
                   }
                   onRemove={() =>
                     patchActionButtons(
-                      config.header.actionButtons.filter((b) => b.id !== btn.id),
+                      config.header.actionButtons.filter(
+                        (b) => b.id !== btn.id,
+                      ),
                     )
                   }
                   onEditColor={() =>

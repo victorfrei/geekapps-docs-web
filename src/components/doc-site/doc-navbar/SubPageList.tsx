@@ -142,9 +142,7 @@ export function SubPageList({
               item={{ id: child.id, label: child.title, icon: child.icon }}
               isActive={selectedPageId === child.id}
               isExpanded={
-                child.children?.length
-                  ? expandedPages.has(child.id)
-                  : undefined
+                child.children?.length ? expandedPages.has(child.id) : undefined
               }
               onToggleExpand={
                 child.children?.length

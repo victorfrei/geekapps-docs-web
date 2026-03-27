@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { DocSiteEditorPage } from "@/components/doc-site/DocSiteEditorPage";
-import { getOrganization, getProject } from "@/lib/mock-data";
+import { getDocument } from "@/lib/data/documents";
+import { buildDocSiteInitialData } from "@/lib/data/doc-site-initial-data";
+import { getOrganization } from "@/lib/data/organizations";
 
 export default async function ProjectManagementPage({
   params,
@@ -8,12 +10,20 @@ export default async function ProjectManagementPage({
   params: Promise<{ organizationId: string; documentId: string }>;
 }) {
   const { organizationId, documentId } = await params;
-  const organization = getOrganization(organizationId);
-  const project = getProject(organizationId, documentId);
+  const [organization, document] = await Promise.all([
+    getOrganization(organizationId),
+    getDocument(organizationId, documentId),
+  ]);
 
-  if (!organization || !project) notFound();
+  if (!organization || !document) notFound();
+
+  const initialData = buildDocSiteInitialData(document, "content");
 
   return (
-    <DocSiteEditorPage organizationId={organizationId} projectId={documentId} />
+    <DocSiteEditorPage
+      organizationId={organizationId}
+      projectId={documentId}
+      initialData={initialData}
+    />
   );
 }

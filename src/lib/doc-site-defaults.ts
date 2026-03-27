@@ -134,10 +134,7 @@ export function createDefaultDocConfig(): DocSiteConfig {
             id: uuidv4(),
             type: "bullet-list",
             content: [],
-            items: [
-              [{ text: "Node.js 18+" }],
-              [{ text: "npm, yarn ou bun" }],
-            ],
+            items: [[{ text: "Node.js 18+" }], [{ text: "npm, yarn ou bun" }]],
           },
           {
             id: uuidv4(),

@@ -1,6 +1,12 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 
 const KEY_EXPANDED = "sidebar-expanded";
 const KEY_ORG = "sidebar-org";
@@ -30,13 +36,16 @@ export function SidebarManagerProvider({
     if (savedOrg) setSelectedOrgIdState(savedOrg);
   }, []);
 
-  const setExpanded = useCallback((v: boolean | ((prev: boolean) => boolean)) => {
-    setExpandedState((prev) => {
-      const next = typeof v === "function" ? v(prev) : v;
-      localStorage.setItem(KEY_EXPANDED, String(next));
-      return next;
-    });
-  }, []);
+  const setExpanded = useCallback(
+    (v: boolean | ((prev: boolean) => boolean)) => {
+      setExpandedState((prev) => {
+        const next = typeof v === "function" ? v(prev) : v;
+        localStorage.setItem(KEY_EXPANDED, String(next));
+        return next;
+      });
+    },
+    [],
+  );
 
   const setSelectedOrgId = useCallback((orgId: string | null) => {
     setSelectedOrgIdState(orgId);
@@ -45,7 +54,9 @@ export function SidebarManagerProvider({
   }, []);
 
   return (
-    <SidebarContext.Provider value={{ expanded, setExpanded, selectedOrgId, setSelectedOrgId }}>
+    <SidebarContext.Provider
+      value={{ expanded, setExpanded, selectedOrgId, setSelectedOrgId }}
+    >
       {children}
     </SidebarContext.Provider>
   );
@@ -53,6 +64,7 @@ export function SidebarManagerProvider({
 
 export function useSidebar() {
   const ctx = useContext(SidebarContext);
-  if (!ctx) throw new Error("useSidebar must be used inside SidebarManagerProvider");
+  if (!ctx)
+    throw new Error("useSidebar must be used inside SidebarManagerProvider");
   return ctx;
 }

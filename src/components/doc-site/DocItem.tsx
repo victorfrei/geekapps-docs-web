@@ -2,14 +2,25 @@
 
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ChevronRightIcon, LayoutGridIcon, Link2Icon, PaletteIcon, PencilIcon, TrashIcon } from "lucide-react";
+import {
+  ChevronRightIcon,
+  LayoutGridIcon,
+  Link2Icon,
+  PaletteIcon,
+  PencilIcon,
+  TrashIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { DocIcon } from "@/lib/doc-site-icons";
 import type { LucideIconName } from "@/lib/doc-site-types";
 import { ContextMenu, useContextMenu } from "./ContextMenu";
 import { IconPicker } from "./IconPicker";
 
-export type DocItemVariant = "tab" | "nav-page" | "footer-link" | "action-button";
+export type DocItemVariant =
+  | "tab"
+  | "nav-page"
+  | "footer-link"
+  | "action-button";
 
 /** Minimal shape shared by header tabs, navbar pages, and footer links. */
 export interface DocItemData {
@@ -155,7 +166,9 @@ export function DocItem({
         <DocIcon
           name={item.icon}
           size={13}
-          className={isActive ? "text-emerald-400" : "text-gray-400 dark:text-white/35"}
+          className={
+            isActive ? "text-emerald-400" : "text-gray-400 dark:text-white/35"
+          }
         />
       ) : (
         <div className="size-[13px] rounded-sm border border-dashed border-white/20" />
@@ -210,7 +223,9 @@ export function DocItem({
     return (
       <div
         className={`relative flex w-full items-center gap-2 rounded-md px-3 py-[7px] transition-colors ${
-          isActive ? "bg-emerald-500/10" : "hover:bg-gray-100 dark:hover:bg-white/5"
+          isActive
+            ? "bg-emerald-500/10"
+            : "hover:bg-gray-100 dark:hover:bg-white/5"
         }`}
       >
         {iconArea}
@@ -244,7 +259,9 @@ export function DocItem({
                 : undefined
             }
             className={`flex-1 cursor-pointer truncate text-left text-sm ${
-              isActive ? "text-emerald-400" : "text-gray-500 dark:text-white/55 hover:text-gray-800 dark:hover:text-white/90"
+              isActive
+                ? "text-emerald-400"
+                : "text-gray-500 dark:text-white/55 hover:text-gray-800 dark:hover:text-white/90"
             }`}
           >
             {item.label}
@@ -366,6 +383,7 @@ export function SortableDocItem(props: DocItemProps) {
       {...attributes}
       {...listeners}
       className="cursor-grab active:cursor-grabbing"
+      suppressHydrationWarning
     >
       <DocItem {...props} />
     </div>

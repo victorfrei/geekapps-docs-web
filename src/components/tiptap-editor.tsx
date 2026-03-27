@@ -15,7 +15,7 @@ import { TaskItem } from "@tiptap/extension-task-item";
 import { common, createLowlight } from "lowlight";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
-import type { TiptapDoc } from "@/lib/mock-data";
+import type { TiptapDoc } from "@/lib/types";
 import { EndpointBlockExtension } from "@/components/tiptap-nodes/endpoint-block";
 import { ApiTableBlockExtension } from "@/components/tiptap-nodes/api-table-block";
 import { ResponseBlockExtension } from "@/components/tiptap-nodes/response-block";

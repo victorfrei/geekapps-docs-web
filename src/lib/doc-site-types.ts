@@ -1,6 +1,5 @@
 import type { EditorBlock } from "@/contexts/EditorManager";
 
-
 export type LucideIconName =
   | "BookOpen"
   | "FileText"
@@ -63,7 +62,13 @@ export interface DocHeaderTab {
   href: string;
 }
 
-export type ActionButtonColor = "emerald" | "blue" | "violet" | "rose" | "amber" | "white";
+export type ActionButtonColor =
+  | "emerald"
+  | "blue"
+  | "violet"
+  | "rose"
+  | "amber"
+  | "white";
 
 export interface DocActionButton {
   id: string;
@@ -85,7 +90,12 @@ export interface DocFooterColumn {
   links: DocFooterLink[];
 }
 
-export type SocialPlatform = "twitter" | "github" | "linkedin" | "discord" | "youtube";
+export type SocialPlatform =
+  | "twitter"
+  | "github"
+  | "linkedin"
+  | "discord"
+  | "youtube";
 
 export interface DocSocialLink {
   id: string;

@@ -1,4 +1,4 @@
-import type { Field, FieldType, ParamEntry } from "./mock-data";
+import type { Field, FieldType, ParamEntry } from "./types";
 
 let counter = 0;
 

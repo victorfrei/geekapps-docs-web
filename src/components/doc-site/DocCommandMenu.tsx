@@ -20,7 +20,12 @@ interface DocCommandMenuProps {
   onOpenChange?: (open: boolean) => void;
 }
 
-export function DocCommandMenu({ config, onSelectPage, open: openProp, onOpenChange }: DocCommandMenuProps) {
+export function DocCommandMenu({
+  config,
+  onSelectPage,
+  open: openProp,
+  onOpenChange,
+}: DocCommandMenuProps) {
   const [openInternal, setOpenInternal] = useState(false);
   const open = openProp ?? openInternal;
   const setOpen = (v: boolean) => {
@@ -164,9 +169,15 @@ export function DocCommandMenu({ config, onSelectPage, open: openProp, onOpenCha
 
           {/* Footer hint */}
           <div className="flex items-center gap-3 border-t border-gray-100 dark:border-white/[0.06] px-4 py-2">
-            <span className="text-[10px] text-gray-400 dark:text-white/25">↑↓ navegar</span>
-            <span className="text-[10px] text-gray-400 dark:text-white/25">↵ selecionar</span>
-            <span className="text-[10px] text-gray-400 dark:text-white/25">Esc fechar</span>
+            <span className="text-[10px] text-gray-400 dark:text-white/25">
+              ↑↓ navegar
+            </span>
+            <span className="text-[10px] text-gray-400 dark:text-white/25">
+              ↵ selecionar
+            </span>
+            <span className="text-[10px] text-gray-400 dark:text-white/25">
+              Esc fechar
+            </span>
           </div>
         </Dialog.Popup>
       </Dialog.Portal>

@@ -13,7 +13,7 @@
 
 import { BuildingIcon } from "lucide-react";
 import Link from "next/link";
-import type { Organization } from "@/lib/mock-data";
+import type { Organization } from "@/lib/types";
 
 const PALETTE = [
   "bg-purple-100 text-purple-600 dark:bg-purple-500/20 dark:text-purple-400",

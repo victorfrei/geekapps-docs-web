@@ -10,8 +10,8 @@ import { DocNavbar } from "./DocNavbar";
 import { DocOnThisPage } from "./DocOnThisPage";
 
 export function DocSiteViewer() {
-  const { published, draft } = useDocSite();
-  const config = published ?? draft;
+  const { draft } = useDocSite();
+  const config = draft;
 
   const [selectedPageId, setSelectedPageId] = useState<string | null>(
     () => config.navbar[0]?.pages[0]?.id ?? null,
@@ -28,28 +28,6 @@ export function DocSiteViewer() {
   const idx = allPages.findIndex((p) => p.id === selectedPageId);
   const prev = allPages[idx - 1];
   const next = allPages[idx + 1];
-
-  // Not published yet — show friendly message
-  if (!published) {
-    return (
-      <div className="flex h-screen flex-col overflow-hidden bg-white dark:bg-[#0a0a0b]">
-        <DocHeader config={config} mode="viewer" />
-        <div className="flex flex-1 items-center justify-center">
-          <div className="text-center">
-            <div className="mb-4 text-4xl">📄</div>
-            <p className="text-xl font-semibold text-gray-900 dark:text-white">
-              Nenhuma versão publicada
-            </p>
-            <p className="mt-2 text-sm text-gray-400 dark:text-white/40">
-              Volte ao editor e clique em{" "}
-              <span className="font-medium text-emerald-400">Publicar</span>{" "}
-              para ver a documentação aqui.
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-white dark:bg-[#0a0a0b]">
@@ -76,7 +54,9 @@ export function DocSiteViewer() {
                 <div className="mb-4 flex items-center gap-1.5 text-xs text-gray-400 dark:text-white/30">
                   <span>{activeSection.title}</span>
                   <span>/</span>
-                  <span className="text-gray-600 dark:text-white/50">{activeNavPage.title}</span>
+                  <span className="text-gray-600 dark:text-white/50">
+                    {activeNavPage.title}
+                  </span>
                 </div>
               )}
 
@@ -91,7 +71,9 @@ export function DocSiteViewer() {
               {activePage ? (
                 <DocBlockRenderer blocks={activePage.blocks} />
               ) : (
-                <p className="text-gray-300 dark:text-white/30">Página não encontrada.</p>
+                <p className="text-gray-300 dark:text-white/30">
+                  Página não encontrada.
+                </p>
               )}
 
               {/* Prev / Next navigation */}
@@ -106,7 +88,9 @@ export function DocSiteViewer() {
                       <span className="mb-0.5 text-xs text-gray-400 dark:text-white/30">
                         Anterior
                       </span>
-                      <span className="text-gray-700 dark:text-white/75">← {prev.title}</span>
+                      <span className="text-gray-700 dark:text-white/75">
+                        ← {prev.title}
+                      </span>
                     </button>
                   ) : (
                     <div />
@@ -120,7 +104,9 @@ export function DocSiteViewer() {
                       <span className="mb-0.5 text-xs text-gray-400 dark:text-white/30">
                         Próximo
                       </span>
-                      <span className="text-gray-700 dark:text-white/75">{next.title} →</span>
+                      <span className="text-gray-700 dark:text-white/75">
+                        {next.title} →
+                      </span>
                     </button>
                   ) : (
                     <div />

@@ -41,13 +41,8 @@ function extractSubdomain(request: NextRequest): string | null {
 }
 
 export async function proxy(request: NextRequest) {
-  const { pathname, searchParams, hostname } = request.nextUrl;
-  const organizationId = searchParams.get("organizationId");
-  const documentId = searchParams.get("documentId");
+  const { pathname } = request.nextUrl;
   const subdomain = extractSubdomain(request);
-
-  console.log(pathname);
-  console.log(organizationId, documentId);
 
   if (subdomain) {
     // Block access to admin page from subdomains
@@ -55,17 +50,9 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(new URL("/", request.url));
     }
 
-    // For the root path on a subdomain, rewrite to the subdomain page
+    // For the root path on a subdomain, rewrite to /s/{subdomain}
     if (pathname === "/") {
-      return NextResponse.rewrite(
-        new URL(`/s/${subdomain}/${organizationId}/${documentId}`, request.url),
-      );
-    }
-
-    if (pathname === "/docs") {
-      return NextResponse.rewrite(
-        new URL(`/s/${subdomain}/${organizationId}/${documentId}`, request.url),
-      );
+      return NextResponse.rewrite(new URL(`/s/${subdomain}`, request.url));
     }
   }
 

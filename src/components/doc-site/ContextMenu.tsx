@@ -61,7 +61,9 @@ export function ContextMenu({
     >
       {items.map((item, i) => (
         <div key={i}>
-          {item.separator && <div className="my-1 border-t border-white/[0.07]" />}
+          {item.separator && (
+            <div className="my-1 border-t border-white/[0.07]" />
+          )}
           <button
             type="button"
             onClick={() => {

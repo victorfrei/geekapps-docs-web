@@ -108,7 +108,10 @@ export function DocFooter({
         ...c,
         columns: c.columns.map((col) => {
           if (col.id === sourceCol.id) {
-            return { ...col, links: col.links.filter((l) => l.id !== activeId) };
+            return {
+              ...col,
+              links: col.links.filter((l) => l.id !== activeId),
+            };
           }
           if (col.id === targetCol.id) {
             const newLinks = [...col.links];
@@ -290,7 +293,9 @@ export function DocFooter({
                         href={link.href}
                         target={linkTarget(link.href)}
                         rel={
-                          linkTarget(link.href) ? "noopener noreferrer" : undefined
+                          linkTarget(link.href)
+                            ? "noopener noreferrer"
+                            : undefined
                         }
                         className="text-sm text-gray-400 dark:text-white/40 transition-colors hover:text-gray-700 dark:hover:text-white/75"
                       >
@@ -383,7 +388,9 @@ export function DocFooter({
                   key={link.id}
                   href={link.href}
                   target={linkTarget(link.href)}
-                  rel={linkTarget(link.href) ? "noopener noreferrer" : undefined}
+                  rel={
+                    linkTarget(link.href) ? "noopener noreferrer" : undefined
+                  }
                   className="text-xs text-gray-400 dark:text-white/30 transition-colors hover:text-gray-700 dark:hover:text-white/70"
                 >
                   {link.label}
@@ -394,7 +401,10 @@ export function DocFooter({
             {/* Social icons — icon-only, inline with legal links */}
             {config.socials.map((s) =>
               mode === "editor" ? (
-                <div key={s.id} className="group relative flex items-center gap-1">
+                <div
+                  key={s.id}
+                  className="group relative flex items-center gap-1"
+                >
                   <a
                     href={s.href}
                     target={linkTarget(s.href)}
@@ -462,7 +472,11 @@ export function DocFooter({
                       ...c,
                       legalLinks: [
                         ...c.legalLinks,
-                        { id: crypto.randomUUID(), label: "Novo link", href: "#" },
+                        {
+                          id: crypto.randomUUID(),
+                          label: "Novo link",
+                          href: "#",
+                        },
                       ],
                     }))
                   }
