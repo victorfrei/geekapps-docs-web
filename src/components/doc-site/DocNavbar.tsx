@@ -1,8 +1,20 @@
 "use client";
 
 import {
+  DndContext,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import type { DragEndEvent } from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import {
   LayoutGridIcon,
-  Link2Icon,
   PencilIcon,
   PlusIcon,
   TrashIcon,
@@ -15,6 +27,7 @@ import type {
   LucideIconName,
 } from "@/lib/doc-site-types";
 import { ContextMenu, useContextMenu } from "./ContextMenu";
+import { DocItem, SortableDocItem } from "./DocItem";
 import { IconPicker } from "./IconPicker";
 
 interface DocNavbarProps {
@@ -34,6 +47,7 @@ interface DocNavbarProps {
     pageId: string,
     data: { title?: string; icon?: LucideIconName; slug?: string },
   ) => void;
+  onReorderPages?: (sectionId: string, orderedPageIds: string[]) => void;
 }
 
 interface SectionRowProps {
@@ -49,6 +63,7 @@ interface SectionRowProps {
     pageId: string,
     data: { title?: string; icon?: LucideIconName; slug?: string },
   ) => void;
+  onReorderPages?: (orderedPageIds: string[]) => void;
 }
 
 function SectionRow({
@@ -61,39 +76,45 @@ function SectionRow({
   onAddPage,
   onRemovePage,
   onUpdatePageMeta,
+  onReorderPages,
 }: SectionRowProps) {
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleVal, setTitleVal] = useState(section.title);
-  const [editingPageId, setEditingPageId] = useState<string | null>(null);
-  const [editingPageTitle, setEditingPageTitle] = useState("");
-  const [editingSlugId, setEditingSlugId] = useState<string | null>(null);
-  const [slugVal, setSlugVal] = useState("");
-  const [iconPicker, setIconPicker] = useState<"section" | string | null>(null);
+  const [iconPicker, setIconPicker] = useState(false);
   const { menuState, openMenu, closeMenu } = useContextMenu();
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+  );
 
   function saveSectionTitle() {
     onUpdate?.({ title: titleVal });
     setEditingTitle(false);
   }
 
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIdx = section.pages.findIndex((p) => p.id === active.id);
+    const newIdx = section.pages.findIndex((p) => p.id === over.id);
+    onReorderPages?.(
+      arrayMove(section.pages, oldIdx, newIdx).map((p) => p.id),
+    );
+  }
+
   return (
     <div className="mb-3">
       {/* Section header */}
       <div className="mb-0.5 flex items-center gap-1.5 px-2 py-1">
-        {/* Icon area — click opens picker in editor mode */}
         {mode === "editor" ? (
           <button
             type="button"
-            onClick={() => setIconPicker("section")}
+            onClick={() => setIconPicker(true)}
             title="Alterar ícone"
             className="shrink-0 flex items-center justify-center rounded p-0.5 hover:bg-white/10"
           >
             {section.icon ? (
-              <DocIcon
-                name={section.icon}
-                size={17}
-                className="text-white/25"
-              />
+              <DocIcon name={section.icon} size={17} className="text-white/25" />
             ) : (
               <div className="size-[11px] rounded-sm border border-dashed border-white/20" />
             )}
@@ -149,7 +170,7 @@ function SectionRow({
                       {
                         label: "Alterar ícone",
                         icon: <LayoutGridIcon className="size-3.5" />,
-                        onClick: () => setIconPicker("section"),
+                        onClick: () => setIconPicker(true),
                       },
                       {
                         label: "Remover seção",
@@ -169,164 +190,57 @@ function SectionRow({
 
       {/* Pages */}
       <div className="space-y-0.5">
-        {section.pages.map((page) => {
-          const isActive = selectedPageId === page.id;
-          const isEditingTitle = editingPageId === page.id;
-          const isEditingSlug = editingSlugId === page.id;
-
-          return (
-            <div key={page.id} className="relative">
-              <div
-                onContextMenu={
-                  mode === "editor"
-                    ? (e) =>
-                        openMenu(e, [
-                          {
-                            label: "Editar nome",
-                            icon: <PencilIcon className="size-3.5" />,
-                            onClick: () => {
-                              setEditingPageId(page.id);
-                              setEditingPageTitle(page.title);
-                            },
-                          },
-                          {
-                            label: "Editar slug",
-                            icon: <Link2Icon className="size-3.5" />,
-                            onClick: () => {
-                              setEditingSlugId(page.id);
-                              setSlugVal(page.slug);
-                            },
-                          },
-                          {
-                            label: "Alterar ícone",
-                            icon: <LayoutGridIcon className="size-3.5" />,
-                            onClick: () => setIconPicker(page.id),
-                          },
-                          {
-                            label: "Remover página",
-                            icon: <TrashIcon className="size-3.5" />,
-                            onClick: () => onRemovePage?.(page.id),
-                            danger: true,
-                            separator: true,
-                          },
-                        ])
-                    : undefined
-                }
-                className={`flex w-full items-center gap-2 rounded-md px-3 py-[7px] text-sm transition-colors ${
-                  isActive
-                    ? "bg-emerald-500/10 text-emerald-400"
-                    : "text-white/55 hover:bg-white/[0.05] hover:text-white/90"
-                }`}
-              >
-                {/* Icon area — click opens picker in editor mode */}
-                {mode === "editor" ? (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setIconPicker(page.id);
-                    }}
-                    title="Alterar ícone"
-                    className="shrink-0 flex items-center justify-center rounded p-0.5 hover:bg-white/10"
-                  >
-                    {page.icon ? (
-                      <DocIcon
-                        name={page.icon}
-                        size={16}
-                        className={
-                          isActive ? "text-emerald-400" : "text-white/35"
-                        }
-                      />
-                    ) : (
-                      <div className="size-[13px] rounded-sm border border-dashed border-white/20" />
-                    )}
-                  </button>
-                ) : (
-                  page.icon && (
-                    <DocIcon
-                      name={page.icon}
-                      size={16}
-                      className={
-                        isActive
-                          ? "shrink-0 text-emerald-400"
-                          : "shrink-0 text-white/35"
-                      }
-                    />
-                  )
-                )}
-
-                {/* Title — click selects, double-click edits name */}
-                <button
-                  type="button"
-                  className="flex-1 truncate text-left"
+        {mode === "editor" ? (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext
+              items={section.pages.map((p) => p.id)}
+              strategy={verticalListSortingStrategy}
+            >
+              {section.pages.map((page) => (
+                <SortableDocItem
+                  key={page.id}
+                  item={{
+                    id: page.id,
+                    label: page.title,
+                    icon: page.icon,
+                    href: page.slug,
+                  }}
+                  isActive={selectedPageId === page.id}
+                  variant="nav-page"
+                  mode="editor"
+                  hrefLabel="Editar slug"
+                  hrefPlaceholder="slug-da-pagina"
                   onClick={() => onSelectPage?.(page.id)}
-                  onDoubleClick={
-                    mode === "editor"
-                      ? () => {
-                          setEditingPageId(page.id);
-                          setEditingPageTitle(page.title);
-                        }
-                      : undefined
+                  onUpdateLabel={(title) =>
+                    onUpdatePageMeta?.(page.id, { title })
                   }
-                >
-                  {page.title}
-                </button>
-              </div>
-
-              {/* Inline title edit */}
-              {isEditingTitle && mode === "editor" && (
-                <div className="absolute inset-x-0 top-0 z-10 px-3 py-[7px]">
-                  <input
-                    type="text"
-                    value={editingPageTitle}
-                    onChange={(e) => setEditingPageTitle(e.target.value)}
-                    onBlur={() => {
-                      onUpdatePageMeta?.(page.id, { title: editingPageTitle });
-                      setEditingPageId(null);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        onUpdatePageMeta?.(page.id, {
-                          title: editingPageTitle,
-                        });
-                        setEditingPageId(null);
-                      }
-                      if (e.key === "Escape") setEditingPageId(null);
-                    }}
-                    className="w-full bg-[#0e0e0f] text-sm text-white outline-none"
-                    autoFocus
-                  />
-                </div>
-              )}
-
-              {/* Inline slug edit */}
-              {isEditingSlug && mode === "editor" && (
-                <div className="mx-2 mb-1 flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1.5">
-                  <Link2Icon className="size-3 shrink-0 text-white/25" />
-                  <input
-                    type="text"
-                    value={slugVal}
-                    onChange={(e) => setSlugVal(e.target.value)}
-                    onBlur={() => {
-                      onUpdatePageMeta?.(page.id, { slug: slugVal });
-                      setEditingSlugId(null);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        onUpdatePageMeta?.(page.id, { slug: slugVal });
-                        setEditingSlugId(null);
-                      }
-                      if (e.key === "Escape") setEditingSlugId(null);
-                    }}
-                    placeholder="slug-da-pagina"
-                    className="flex-1 bg-transparent text-xs text-white/60 outline-none placeholder-white/20"
-                    autoFocus
-                  />
-                </div>
-              )}
-            </div>
-          );
-        })}
+                  onUpdateIcon={(icon) =>
+                    onUpdatePageMeta?.(page.id, { icon })
+                  }
+                  onUpdateHref={(slug) =>
+                    onUpdatePageMeta?.(page.id, { slug })
+                  }
+                  onRemove={() => onRemovePage?.(page.id)}
+                />
+              ))}
+            </SortableContext>
+          </DndContext>
+        ) : (
+          section.pages.map((page) => (
+            <DocItem
+              key={page.id}
+              item={{ id: page.id, label: page.title, icon: page.icon }}
+              isActive={selectedPageId === page.id}
+              variant="nav-page"
+              mode="viewer"
+              onClick={() => onSelectPage?.(page.id)}
+            />
+          ))
+        )}
       </div>
 
       {/* Add page */}
@@ -341,25 +255,16 @@ function SectionRow({
         </button>
       )}
 
-      {/* Context menu (section-level) */}
       {menuState && <ContextMenu {...menuState} onClose={closeMenu} />}
 
-      {/* Icon picker */}
-      {iconPicker !== null && (
+      {iconPicker && (
         <IconPicker
-          value={
-            iconPicker === "section"
-              ? section.icon
-              : section.pages.find((p) => p.id === iconPicker)?.icon
-          }
+          value={section.icon}
           onChange={(icon) => {
-            if (iconPicker === "section") {
-              onUpdate?.({ icon });
-            } else {
-              onUpdatePageMeta?.(iconPicker as string, { icon });
-            }
+            onUpdate?.({ icon });
+            setIconPicker(false);
           }}
-          onClose={() => setIconPicker(null)}
+          onClose={() => setIconPicker(false)}
         />
       )}
     </div>
@@ -377,6 +282,7 @@ export function DocNavbar({
   onAddPage,
   onRemovePage,
   onUpdatePageMeta,
+  onReorderPages,
 }: DocNavbarProps) {
   const [search, setSearch] = useState("");
 
@@ -434,6 +340,7 @@ export function DocNavbar({
               onAddPage={() => onAddPage?.(section.id)}
               onRemovePage={onRemovePage}
               onUpdatePageMeta={onUpdatePageMeta}
+              onReorderPages={(ids) => onReorderPages?.(section.id, ids)}
             />
           ))}
 

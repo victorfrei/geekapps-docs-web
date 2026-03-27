@@ -40,6 +40,7 @@ export function DocSiteEditor({
     addPage,
     removePage,
     updatePageMeta,
+    reorderPages,
     updateFooter,
     publish,
   } = useDocSite();
@@ -92,6 +93,7 @@ export function DocSiteEditor({
           onAddPage={addPage}
           onRemovePage={removePage}
           onUpdatePageMeta={updatePageMeta}
+          onReorderPages={reorderPages}
         />
 
         {/* Main content */}

@@ -12,13 +12,11 @@ import {
   SortableContext,
   arrayMove,
   horizontalListSortingStrategy,
-  useSortable,
 } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { GlobeIcon, Link2Icon, PencilIcon, PlayIcon, PlusIcon, TrashIcon } from "lucide-react";
+import { GlobeIcon, PlayIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import type { DocHeaderTab, DocSiteConfig } from "@/lib/doc-site-types";
-import { ContextMenu, useContextMenu } from "./ContextMenu";
+import { DocItem, SortableDocItem } from "./DocItem";
 import { InlineEdit } from "./InlineEdit";
 
 const MAX_TABS = 5;
@@ -50,7 +48,11 @@ function LogoArea({
       {mode === "editor" ? (
         <label className="relative cursor-pointer" title="Enviar logo">
           {logoSrc ? (
-            <img src={logoSrc} alt={logoText} className="h-6 w-6 rounded object-contain" />
+            <img
+              src={logoSrc}
+              alt={logoText}
+              className="h-6 w-6 rounded object-contain"
+            />
           ) : (
             <div className="flex h-6 w-6 items-center justify-center rounded bg-emerald-500/20 text-[10px] font-bold text-emerald-400">
               {logoText.slice(0, 1).toUpperCase()}
@@ -64,13 +66,18 @@ function LogoArea({
               const file = e.target.files?.[0];
               if (!file) return;
               const reader = new FileReader();
-              reader.onload = (ev) => onUpdate?.(ev.target?.result as string, logoText);
+              reader.onload = (ev) =>
+                onUpdate?.(ev.target?.result as string, logoText);
               reader.readAsDataURL(file);
             }}
           />
         </label>
       ) : logoSrc ? (
-        <img src={logoSrc} alt={logoText} className="h-6 w-6 rounded object-contain" />
+        <img
+          src={logoSrc}
+          alt={logoText}
+          className="h-6 w-6 rounded object-contain"
+        />
       ) : null}
 
       {mode === "editor" ? (
@@ -83,226 +90,6 @@ function LogoArea({
       ) : (
         <span className="text-sm font-semibold text-white">{logoText}</span>
       )}
-    </div>
-  );
-}
-
-/**
- * SortableNavTab — draggable tab (editor mode).
- *
- * Left click    → navigate to that tab's base page (onSelect)
- * Right-click   → context menu: Edit nome, Edit rota, Remover
- * Drag          → reorder
- */
-function SortableNavTab({
-  tab,
-  isActive,
-  onSave,
-  onRemove,
-  onSelect,
-}: {
-  tab: DocHeaderTab;
-  isActive: boolean;
-  onSave: (t: DocHeaderTab) => void;
-  onRemove: () => void;
-  onSelect: () => void;
-}) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: tab.id });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.4 : 1,
-  };
-
-  const [editingLabel, setEditingLabel] = useState(false);
-  const [editingHref, setEditingHref] = useState(false);
-  const [labelVal, setLabelVal] = useState(tab.label);
-  const [hrefVal, setHrefVal] = useState(tab.href);
-  const { menuState, openMenu, closeMenu } = useContextMenu();
-
-  function saveLabel(v: string) {
-    onSave({ ...tab, label: v });
-    setEditingLabel(false);
-  }
-
-  function saveHref() {
-    onSave({ ...tab, href: hrefVal });
-    setEditingHref(false);
-  }
-
-  return (
-    <div ref={setNodeRef} style={style} className="relative">
-      {editingLabel ? (
-        <input
-          autoFocus
-          value={labelVal}
-          onChange={(e) => setLabelVal(e.target.value)}
-          onBlur={() => saveLabel(labelVal)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") saveLabel(labelVal);
-            if (e.key === "Escape") setEditingLabel(false);
-          }}
-          className="rounded-md border border-emerald-500/40 bg-transparent px-3 py-1.5 text-sm text-white outline-none"
-        />
-      ) : (
-        <button
-          type="button"
-          onClick={onSelect}
-          onContextMenu={(e) =>
-            openMenu(e, [
-              {
-                label: "Editar nome",
-                icon: <PencilIcon className="size-3.5" />,
-                onClick: () => { setLabelVal(tab.label); setEditingLabel(true); },
-              },
-              {
-                label: "Editar rota",
-                icon: <Link2Icon className="size-3.5" />,
-                onClick: () => { setHrefVal(tab.href); setEditingHref(true); },
-              },
-              {
-                label: "Remover aba",
-                icon: <TrashIcon className="size-3.5" />,
-                onClick: onRemove,
-                danger: true,
-                separator: true,
-              },
-            ])
-          }
-          title="Clique para navegar · Arraste para reordenar · Botão direito para opções"
-          className={`cursor-grab rounded-md px-3 py-1.5 text-sm transition-colors active:cursor-grabbing ${
-            isActive
-              ? "bg-white/[0.07] text-white/90"
-              : "text-white/50 hover:bg-white/5 hover:text-white/80"
-          }`}
-          {...attributes}
-          {...listeners}
-        >
-          {tab.label}
-        </button>
-      )}
-
-      {editingHref && (
-        <div className="absolute left-0 top-full z-50 mt-1.5 flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#1c1c1e] px-3 py-2 shadow-xl">
-          <Link2Icon className="size-3.5 shrink-0 text-white/30" />
-          <input
-            autoFocus
-            type="text"
-            value={hrefVal}
-            onChange={(e) => setHrefVal(e.target.value)}
-            onBlur={saveHref}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") saveHref();
-              if (e.key === "Escape") setEditingHref(false);
-            }}
-            placeholder="/slug-da-pagina"
-            className="w-48 bg-transparent text-sm text-white outline-none placeholder-white/30"
-          />
-        </div>
-      )}
-
-      {menuState && <ContextMenu {...menuState} onClose={closeMenu} />}
-    </div>
-  );
-}
-
-/**
- * ActionButton — right-side user button (editor mode).
- *
- * Right-click → context menu: Edit nome, Edit rota, Remover
- */
-function ActionButton({
-  btn,
-  onSave,
-  onRemove,
-}: {
-  btn: DocHeaderTab;
-  onSave: (b: DocHeaderTab) => void;
-  onRemove: () => void;
-}) {
-  const [editingLabel, setEditingLabel] = useState(false);
-  const [editingHref, setEditingHref] = useState(false);
-  const [labelVal, setLabelVal] = useState(btn.label);
-  const [hrefVal, setHrefVal] = useState(btn.href);
-  const { menuState, openMenu, closeMenu } = useContextMenu();
-
-  function saveLabel(v: string) {
-    onSave({ ...btn, label: v });
-    setEditingLabel(false);
-  }
-
-  function saveHref() {
-    onSave({ ...btn, href: hrefVal });
-    setEditingHref(false);
-  }
-
-  return (
-    <div className="relative">
-      {editingLabel ? (
-        <input
-          autoFocus
-          value={labelVal}
-          onChange={(e) => setLabelVal(e.target.value)}
-          onBlur={() => saveLabel(labelVal)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") saveLabel(labelVal);
-            if (e.key === "Escape") setEditingLabel(false);
-          }}
-          className="rounded-lg border border-emerald-500/40 bg-transparent px-3 py-1.5 text-sm text-white/70 outline-none"
-        />
-      ) : (
-        <button
-          type="button"
-          onContextMenu={(e) =>
-            openMenu(e, [
-              {
-                label: "Editar nome",
-                icon: <PencilIcon className="size-3.5" />,
-                onClick: () => { setLabelVal(btn.label); setEditingLabel(true); },
-              },
-              {
-                label: "Editar rota",
-                icon: <Link2Icon className="size-3.5" />,
-                onClick: () => { setHrefVal(btn.href); setEditingHref(true); },
-              },
-              {
-                label: "Remover botão",
-                icon: <TrashIcon className="size-3.5" />,
-                onClick: onRemove,
-                danger: true,
-                separator: true,
-              },
-            ])
-          }
-          title="Botão direito para opções"
-          className="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/70 transition-colors hover:border-white/25 hover:bg-white/5"
-        >
-          {btn.label}
-        </button>
-      )}
-
-      {editingHref && (
-        <div className="absolute right-0 top-full z-50 mt-1.5 flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#1c1c1e] px-3 py-2 shadow-xl">
-          <Link2Icon className="size-3.5 shrink-0 text-white/30" />
-          <input
-            autoFocus
-            type="text"
-            value={hrefVal}
-            onChange={(e) => setHrefVal(e.target.value)}
-            onBlur={saveHref}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") saveHref();
-              if (e.key === "Escape") setEditingHref(false);
-            }}
-            placeholder="https://... ou /rota"
-            className="w-48 bg-transparent text-sm text-white outline-none placeholder-white/30"
-          />
-        </div>
-      )}
-
-      {menuState && <ContextMenu {...menuState} onClose={closeMenu} />}
     </div>
   );
 }
@@ -358,24 +145,47 @@ export function DocHeader({
       {/* Navigation tabs */}
       <div className="flex flex-1 items-center gap-0.5">
         {mode === "editor" ? (
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
             <SortableContext
               items={config.header.tabs.map((t) => t.id)}
               strategy={horizontalListSortingStrategy}
             >
               {config.header.tabs.map((tab) => (
-                <SortableNavTab
+                <SortableDocItem
                   key={tab.id}
-                  tab={tab}
+                  item={{ id: tab.id, label: tab.label, href: tab.href }}
                   isActive={tab.id === activeTabId}
-                  onSave={(updated) =>
-                    patchTabs(config.header.tabs.map((t) => (t.id === updated.id ? updated : t)))
-                  }
-                  onRemove={() => patchTabs(config.header.tabs.filter((t) => t.id !== tab.id))}
-                  onSelect={() => {
+                  variant="tab"
+                  mode="editor"
+                  hrefLabel="Editar rota"
+                  hrefPlaceholder="/slug-da-pagina"
+                  onClick={() => {
                     setActiveTabId(tab.id);
                     onSelectTab?.(tab);
                   }}
+                  onUpdateLabel={(label) =>
+                    patchTabs(
+                      config.header.tabs.map((t) =>
+                        t.id === tab.id ? { ...t, label } : t,
+                      ),
+                    )
+                  }
+                  onUpdateHref={(href) =>
+                    patchTabs(
+                      config.header.tabs.map((t) =>
+                        t.id === tab.id ? { ...t, href } : t,
+                      ),
+                    )
+                  }
+                  onRemove={() =>
+                    patchTabs(
+                      config.header.tabs.filter((t) => t.id !== tab.id),
+                    )
+                  }
                 />
               ))}
             </SortableContext>
@@ -418,16 +228,31 @@ export function DocHeader({
         {mode === "editor" ? (
           <>
             {config.header.actionButtons.map((btn) => (
-              <ActionButton
+              <DocItem
                 key={btn.id}
-                btn={btn}
-                onSave={(updated) =>
+                item={{ id: btn.id, label: btn.label, href: btn.href }}
+                variant="action-button"
+                mode="editor"
+                hrefLabel="Editar rota"
+                hrefPlaceholder="https://... ou /rota"
+                onUpdateLabel={(label) =>
                   patchActionButtons(
-                    config.header.actionButtons.map((b) => (b.id === updated.id ? updated : b)),
+                    config.header.actionButtons.map((b) =>
+                      b.id === btn.id ? { ...b, label } : b,
+                    ),
+                  )
+                }
+                onUpdateHref={(href) =>
+                  patchActionButtons(
+                    config.header.actionButtons.map((b) =>
+                      b.id === btn.id ? { ...b, href } : b,
+                    ),
                   )
                 }
                 onRemove={() =>
-                  patchActionButtons(config.header.actionButtons.filter((b) => b.id !== btn.id))
+                  patchActionButtons(
+                    config.header.actionButtons.filter((b) => b.id !== btn.id),
+                  )
                 }
               />
             ))}
@@ -437,7 +262,11 @@ export function DocHeader({
                 onClick={() =>
                   patchActionButtons([
                     ...config.header.actionButtons,
-                    { id: crypto.randomUUID(), label: "Novo botão", href: "/" },
+                    {
+                      id: crypto.randomUUID(),
+                      label: "Novo botão",
+                      href: "/",
+                    },
                   ])
                 }
                 className="flex items-center gap-1 rounded-md px-2 py-1.5 text-xs text-white/25 transition-colors hover:bg-white/5 hover:text-white/55"

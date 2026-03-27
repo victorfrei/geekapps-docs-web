@@ -42,6 +42,7 @@ interface DocSiteContextType {
     pageId: string,
     data: Partial<Pick<DocNavPage, "title" | "slug" | "icon">>,
   ) => void;
+  reorderPages: (sectionId: string, orderedPageIds: string[]) => void;
   updatePageBlocks: (pageId: string, blocks: EditorBlock[]) => void;
   updateFooter: (footer: DocFooterConfig) => void;
   publish: () => void;
@@ -247,6 +248,23 @@ export function DocSiteProvider({
 
   // updatePageBlocks uses setState directly to avoid triggering the mutateDraft
   // debounce on every keystroke — blocks auto-save via the same debounce path.
+  const reorderPages = useCallback(
+    (sectionId: string, orderedPageIds: string[]) => {
+      mutateDraft((d) => ({
+        ...d,
+        navbar: d.navbar.map((s) => {
+          if (s.id !== sectionId) return s;
+          const pageMap = Object.fromEntries(s.pages.map((p) => [p.id, p]));
+          return {
+            ...s,
+            pages: orderedPageIds.map((id) => pageMap[id]).filter(Boolean),
+          };
+        }),
+      }));
+    },
+    [mutateDraft],
+  );
+
   const updatePageBlocks = useCallback(
     (pageId: string, blocks: EditorBlock[]) => {
       setState((prev) => ({
@@ -305,6 +323,7 @@ export function DocSiteProvider({
         addPage,
         removePage,
         updatePageMeta,
+        reorderPages,
         updatePageBlocks,
         updateFooter,
         publish,

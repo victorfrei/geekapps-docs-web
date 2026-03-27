@@ -12,24 +12,13 @@ import type { DragEndEvent } from "@dnd-kit/core";
 import {
   SortableContext,
   arrayMove,
-  useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import {
-  GripVerticalIcon,
-  Link2Icon,
-  PencilIcon,
-  PlusIcon,
-  TrashIcon,
-} from "lucide-react";
-import { useRef, useState } from "react";
-import type {
-  DocFooterConfig,
-  DocFooterLink,
-  SocialPlatform,
-} from "@/lib/doc-site-types";
+import { PencilIcon, PlusIcon, TrashIcon } from "lucide-react";
+import { useState } from "react";
+import type { DocFooterConfig, SocialPlatform } from "@/lib/doc-site-types";
 import { ContextMenu, useContextMenu } from "./ContextMenu";
+import { DocItem, SortableDocItem } from "./DocItem";
 import { InlineEdit } from "./InlineEdit";
 
 const MAX_COLUMNS = 4;
@@ -68,197 +57,6 @@ function SocialSvg({ platform }: { platform: SocialPlatform }) {
     <svg viewBox="0 0 24 24" fill="currentColor" className="size-4">
       <path d="M23.498 6.186a3.016 3.016 0 00-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 00.502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 002.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 002.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
     </svg>
-  );
-}
-
-/**
- * EditableLink — footer link in editor mode.
- *
- * Single click  → edit href
- * Double click  → edit label
- * Right-click   → context menu: Edit texto, Edit link, Remover
- */
-function EditableLink({
-  link,
-  onSaveLabel,
-  onSaveHref,
-  onRemove,
-  className,
-}: {
-  link: DocFooterLink;
-  onSaveLabel: (v: string) => void;
-  onSaveHref: (v: string) => void;
-  onRemove: () => void;
-  className?: string;
-}) {
-  const [editingLabel, setEditingLabel] = useState(false);
-  const [editingHref, setEditingHref] = useState(false);
-  const [labelVal, setLabelVal] = useState(link.label);
-  const [hrefVal, setHrefVal] = useState(link.href);
-  const clickTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const { menuState, openMenu, closeMenu } = useContextMenu();
-
-  function handleClick() {
-    if (clickTimer.current) {
-      clearTimeout(clickTimer.current);
-      clickTimer.current = null;
-      // Double click → edit label
-      setLabelVal(link.label);
-      setEditingLabel(true);
-    } else {
-      clickTimer.current = setTimeout(() => {
-        clickTimer.current = null;
-        // Single click → edit href
-        setHrefVal(link.href);
-        setEditingHref(true);
-      }, 250);
-    }
-  }
-
-  function handleContextMenu(e: React.MouseEvent) {
-    openMenu(e, [
-      {
-        label: "Editar texto",
-        icon: <PencilIcon className="size-3.5" />,
-        onClick: () => {
-          setLabelVal(link.label);
-          setEditingLabel(true);
-        },
-      },
-      {
-        label: "Editar link",
-        icon: <Link2Icon className="size-3.5" />,
-        onClick: () => {
-          setHrefVal(link.href);
-          setEditingHref(true);
-        },
-      },
-      {
-        label: "Remover",
-        icon: <TrashIcon className="size-3.5" />,
-        onClick: onRemove,
-        danger: true,
-        separator: true,
-      },
-    ]);
-  }
-
-  if (editingLabel) {
-    return (
-      <input
-        autoFocus
-        value={labelVal}
-        onChange={(e) => setLabelVal(e.target.value)}
-        onBlur={() => {
-          onSaveLabel(labelVal);
-          setEditingLabel(false);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            onSaveLabel(labelVal);
-            setEditingLabel(false);
-          }
-          if (e.key === "Escape") setEditingLabel(false);
-        }}
-        className={`rounded border border-emerald-500/40 bg-transparent outline-none ${className ?? ""}`}
-      />
-    );
-  }
-
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={handleClick}
-        onContextMenu={handleContextMenu}
-        title="Clique para editar link · Duplo clique para editar texto · Botão direito para opções"
-        className={`text-left transition-colors hover:text-emerald-400 ${className ?? ""}`}
-      >
-        {link.label}
-      </button>
-
-      {editingHref && (
-        <div className="absolute left-0 top-full z-50 mt-1 flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#1c1c1e] px-3 py-2 shadow-xl">
-          <Link2Icon className="size-3.5 shrink-0 text-white/30" />
-          <input
-            autoFocus
-            type="text"
-            value={hrefVal}
-            onChange={(e) => setHrefVal(e.target.value)}
-            onBlur={() => {
-              onSaveHref(hrefVal);
-              setEditingHref(false);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                onSaveHref(hrefVal);
-                setEditingHref(false);
-              }
-              if (e.key === "Escape") setEditingHref(false);
-            }}
-            placeholder="https://... ou /rota"
-            className="w-44 bg-transparent text-sm text-white outline-none placeholder-white/30"
-          />
-        </div>
-      )}
-
-      {menuState && <ContextMenu {...menuState} onClose={closeMenu} />}
-    </div>
-  );
-}
-
-/**
- * SortableLink — draggable wrapper for EditableLink.
- * Drag handle on the left; click/double-click still work on the link itself.
- */
-function SortableLink({
-  link,
-  onSaveLabel,
-  onSaveHref,
-  onRemove,
-  className,
-}: {
-  link: DocFooterLink;
-  onSaveLabel: (v: string) => void;
-  onSaveHref: (v: string) => void;
-  onRemove: () => void;
-  className?: string;
-}) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: link.id });
-
-  return (
-    <div
-      ref={setNodeRef}
-      style={{
-        transform: CSS.Transform.toString(transform),
-        transition,
-        opacity: isDragging ? 0.3 : 1,
-      }}
-      className="flex items-center gap-1"
-    >
-      <span
-        {...attributes}
-        {...listeners}
-        className="shrink-0 cursor-grab text-white/15 hover:text-white/45 active:cursor-grabbing"
-        title="Arrastar"
-      >
-        <GripVerticalIcon className="size-3" />
-      </span>
-      <EditableLink
-        link={link}
-        onSaveLabel={onSaveLabel}
-        onSaveHref={onSaveHref}
-        onRemove={onRemove}
-        className={className}
-      />
-    </div>
   );
 }
 
@@ -312,7 +110,6 @@ export function DocFooter({ config, mode, onUpdate }: DocFooterProps) {
     const movedLink = sourceCol.links.find((l) => l.id === activeId)!;
 
     if (sourceCol.id === targetCol.id) {
-      // Reorder within same column
       const oldIdx = sourceCol.links.findIndex((l) => l.id === activeId);
       const newIdx = sourceCol.links.findIndex((l) => l.id === overId);
       patch((c) => ({
@@ -324,17 +121,13 @@ export function DocFooter({ config, mode, onUpdate }: DocFooterProps) {
         ),
       }));
     } else {
-      // Move to another column
       const insertIdx = targetCol.links.findIndex((l) => l.id === overId);
       const finalIdx = insertIdx === -1 ? targetCol.links.length : insertIdx;
       patch((c) => ({
         ...c,
         columns: c.columns.map((col) => {
           if (col.id === sourceCol.id) {
-            return {
-              ...col,
-              links: col.links.filter((l) => l.id !== activeId),
-            };
+            return { ...col, links: col.links.filter((l) => l.id !== activeId) };
           }
           if (col.id === targetCol.id) {
             const newLinks = [...col.links];
@@ -370,12 +163,14 @@ export function DocFooter({ config, mode, onUpdate }: DocFooterProps) {
             )}
           </div>
 
-          {/* Link columns — DnD enabled in editor mode */}
+          {/* Link columns */}
           {mode === "editor" ? (
             <DndContext
               sensors={sensors}
               collisionDetection={closestCenter}
-              onDragStart={({ active }) => setDraggedLinkId(String(active.id))}
+              onDragStart={({ active }) =>
+                setDraggedLinkId(String(active.id))
+              }
               onDragEnd={handleDragEnd}
             >
               {config.columns.map((col) => {
@@ -407,9 +202,15 @@ export function DocFooter({ config, mode, onUpdate }: DocFooterProps) {
                       <ul className="space-y-2">
                         {col.links.map((link) => (
                           <li key={link.id}>
-                            <SortableLink
-                              link={link}
-                              onSaveLabel={(v) =>
+                            <SortableDocItem
+                              item={{
+                                id: link.id,
+                                label: link.label,
+                                href: link.href,
+                              }}
+                              variant="footer-link"
+                              mode="editor"
+                              onUpdateLabel={(v) =>
                                 patch((c) => ({
                                   ...c,
                                   columns: c.columns.map((cc) =>
@@ -426,7 +227,7 @@ export function DocFooter({ config, mode, onUpdate }: DocFooterProps) {
                                   ),
                                 }))
                               }
-                              onSaveHref={(v) =>
+                              onUpdateHref={(v) =>
                                 patch((c) => ({
                                   ...c,
                                   columns: c.columns.map((cc) =>
@@ -458,7 +259,6 @@ export function DocFooter({ config, mode, onUpdate }: DocFooterProps) {
                                   ),
                                 }))
                               }
-                              className="text-sm text-white/40"
                             />
                           </li>
                         ))}
@@ -517,7 +317,6 @@ export function DocFooter({ config, mode, onUpdate }: DocFooterProps) {
                     <li key={link.id}>
                       <a
                         href={link.href}
-                        target={link.href.includes("#") ? undefined : "_blank"}
                         className="text-sm text-white/40 transition-colors hover:text-white/75"
                       >
                         {link.label}
@@ -587,10 +386,12 @@ export function DocFooter({ config, mode, onUpdate }: DocFooterProps) {
           <div className="flex items-center gap-4">
             {config.legalLinks.map((link) =>
               mode === "editor" ? (
-                <EditableLink
+                <DocItem
                   key={link.id}
-                  link={link}
-                  onSaveLabel={(v) =>
+                  item={{ id: link.id, label: link.label, href: link.href }}
+                  variant="footer-link"
+                  mode="editor"
+                  onUpdateLabel={(v) =>
                     patch((c) => ({
                       ...c,
                       legalLinks: c.legalLinks.map((l) =>
@@ -598,7 +399,7 @@ export function DocFooter({ config, mode, onUpdate }: DocFooterProps) {
                       ),
                     }))
                   }
-                  onSaveHref={(v) =>
+                  onUpdateHref={(v) =>
                     patch((c) => ({
                       ...c,
                       legalLinks: c.legalLinks.map((l) =>
@@ -612,13 +413,11 @@ export function DocFooter({ config, mode, onUpdate }: DocFooterProps) {
                       legalLinks: c.legalLinks.filter((l) => l.id !== link.id),
                     }))
                   }
-                  className="text-xs text-white/30"
                 />
               ) : (
                 <a
                   key={link.id}
                   href={link.href}
-                  target={link.href.includes("#") ? undefined : "_blank"}
                   className="text-xs text-white/30 transition-colors hover:text-white/70"
                 >
                   {link.label}
