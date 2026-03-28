@@ -56,6 +56,64 @@ Dark-only UI (`bg-[#0a0a0b]` / `bg-[#0f0f10]`). System dark/light preference is 
 
 **Exception:** `src/app/organizations/page.tsx` uses a **light theme** (`bg-white`, `text-gray-900`, indigo accents) — it is a standalone dashboard shell that does not share the dark theme.
 
+## Org dashboard design system (`src/components/docs/`)
+
+The `/{organizationId}` dashboard uses a **dark-only** theme. All components in `src/components/docs/` must use hardcoded dark classes — never CSS variables like `text-foreground`, `bg-card`, `border-border`, etc.
+
+### Dark design tokens
+
+| Token | Class |
+|---|---|
+| Page background | `bg-[#0a0a0b]` |
+| Sidebar background | `bg-[#0f0f10]` |
+| Card surface | `bg-white/4` or `bg-white/3` |
+| Card border | `border-white/6` |
+| Sunken surface (log panels, inputs) | `bg-black/20` |
+| Text primary | `text-white/90` or `text-white/85` |
+| Text secondary | `text-white/70` |
+| Text muted | `text-white/40` or `text-white/35` |
+| Text dimmed | `text-white/25` |
+| Hover surface | `hover:bg-white/5` |
+| Active surface | `bg-white/7` |
+| Divider | `border-white/6` |
+
+### Color accent palette
+
+Use semantic color accents at meaningful UI points. Do not use color for decoration only.
+
+| Color | Semantic use |
+|---|---|
+| `indigo-400` / `indigo-500` | Primary CTAs, active nav (Overview), file badges, API keys link, Plan badge |
+| `emerald-400` / `emerald-500` | Published status, success state, CheckCircle icons, security toggles, sparklines |
+| `amber-400` | Draft status, pending state, admin role badge, warnings |
+| `sky-400` | Activity tab active nav, user avatar backgrounds |
+| `violet-400` | Analytics tab active nav |
+| `red-400` | Danger zone, delete actions, error state |
+
+### Section header pattern
+
+Do **not** use the `<SectionHeader>` helper (uses CSS variables). Write inline:
+
+```tsx
+<div>
+  <h2 className="text-base font-semibold text-white/90">{title}</h2>
+  <p className="text-xs text-white/40 mt-0.5">{description}</p>
+</div>
+```
+
+### Status badge pattern
+
+```tsx
+// Published / success
+"text-emerald-400 bg-emerald-500/10 border border-emerald-500/20"
+// Draft / pending
+"text-amber-400 bg-amber-500/10 border border-amber-500/20"
+// Error / failed
+"text-red-400 bg-red-500/10 border border-red-500/20"
+```
+
+---
+
 ## Dashboard design system (`src/components/dashboard/`)
 
 Reusable components for the Organizations home page. All use **light theme**.

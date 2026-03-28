@@ -17,7 +17,7 @@ export default async function ProjectPreviewPage({
 
   if (!organization || !document) notFound();
 
-  const initialData = buildDocSiteInitialData(document, "content");
+  const initialData = buildDocSiteInitialData(document, "draft");
 
   return <DocSiteViewerPage projectId={projectId} initialData={initialData} />;
 }

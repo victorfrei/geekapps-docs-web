@@ -15,5 +15,7 @@ export default async function SubdomainPage({
 
   const initialData = buildDocSiteInitialData(document, "published");
 
-  return <DocSiteViewerPage projectId={document.id} initialData={initialData} />;
+  return (
+    <DocSiteViewerPage projectId={document.id} initialData={initialData} />
+  );
 }

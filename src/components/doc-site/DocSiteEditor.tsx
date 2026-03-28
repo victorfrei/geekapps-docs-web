@@ -31,6 +31,7 @@ export function DocSiteEditor({
     draft,
     isSaving,
     lastSaved,
+    publishState,
     selectedPageId,
     selectPage,
     updateLogo,
@@ -86,7 +87,8 @@ export function DocSiteEditor({
         onLogoUpdate={updateLogo}
         onSelectTab={handleSelectTab}
         onPublish={publish}
-        previewHref={`/organizations/${organizationId}/projects/${projectId}/preview`}
+        publishState={publishState}
+        previewHref={`/preview/${organizationId}/${projectId}`}
       />
 
       {/* ── Body ─────────────────────────────────────────────────────────── */}

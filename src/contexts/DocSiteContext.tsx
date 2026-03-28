@@ -181,24 +181,27 @@ export function DocSiteProvider({
   // Ref to always have latest draft for the config save callback
   const draftRef = useRef<DocSiteConfig>(initialData.config);
 
-  const mutateDraft = useCallback((fn: (d: DocSiteConfig) => DocSiteConfig) => {
-    setDraft((prev) => {
-      const next = fn(prev);
-      draftRef.current = next;
-      return next;
-    });
-    // Debounce config save — 800ms after last mutation
-    if (configSaveTimer.current) clearTimeout(configSaveTimer.current);
-    configSaveTimer.current = setTimeout(async () => {
-      setIsSaving(true);
-      try {
-        await updateDocumentConfig(projectId, draftRef.current);
-        setLastSaved(new Date().toISOString());
-      } finally {
-        setIsSaving(false);
-      }
-    }, 800);
-  }, [projectId]);
+  const mutateDraft = useCallback(
+    (fn: (d: DocSiteConfig) => DocSiteConfig) => {
+      setDraft((prev) => {
+        const next = fn(prev);
+        draftRef.current = next;
+        return next;
+      });
+      // Debounce config save — 800ms after last mutation
+      if (configSaveTimer.current) clearTimeout(configSaveTimer.current);
+      configSaveTimer.current = setTimeout(async () => {
+        setIsSaving(true);
+        try {
+          await updateDocumentConfig(projectId, draftRef.current);
+          setLastSaved(new Date().toISOString());
+        } finally {
+          setIsSaving(false);
+        }
+      }, 800);
+    },
+    [projectId],
+  );
 
   const selectPage = useCallback((id: string) => setSelectedPageId(id), []);
 

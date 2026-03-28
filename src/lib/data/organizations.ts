@@ -3,7 +3,12 @@ import { prisma } from "@/lib/prisma";
 export async function getOrganization(id: string) {
   return prisma.organizations.findUnique({
     where: { id },
-    include: { documents: true },
+    include: {
+      documents: {
+        include: { pages: { orderBy: { order: "asc" } } },
+        orderBy: { createdAt: "asc" },
+      },
+    },
   });
 }
 

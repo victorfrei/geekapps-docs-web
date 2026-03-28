@@ -1,44 +1,48 @@
 import { notFound } from "next/navigation";
-import { OrgDashboardClient } from "@/components/dashboard/OrgDashboardClient";
-import { listOrganizations, getOrganization } from "@/lib/data/organizations";
-import type { Organization } from "@/lib/types";
+import { getOrganization } from "@/lib/data/organizations";
+import { getOrgMembers } from "@/lib/data/members";
+import { getOrgActivity } from "@/lib/data/activity";
+import {
+  getOrgPageViews,
+  getTopPages,
+  getOrgAnalyticsKpis,
+} from "@/lib/data/analytics";
+import { OrgDashboardClient } from "@/components/docs/OrgDashboardClient";
 
-// Map DB organization to the in-memory Organization type used by the client shell
-function mapOrg(
-  dbOrg: Awaited<ReturnType<typeof listOrganizations>>[number],
-): Organization {
-  return {
-    id: dbOrg.id,
-    name: dbOrg.name,
-    slug: dbOrg.slug,
-    description: dbOrg.description,
-    projects: dbOrg.documents.map((doc) => ({
-      id: doc.id,
-      name: doc.name,
-      description: doc.description,
-      environment: doc.environment as "Sandbox" | "Production",
-      updatedAt: doc.updatedAt.toISOString().split("T")[0],
-      baseUrl: doc.subdomain ?? doc.domain ?? "",
-      versions: [],
-    })),
-  };
-}
-
-export default async function OrganizationsPage({
+export default async function OrgPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ organizationId: string }>;
+  searchParams: Promise<{ doc?: string; docTab?: string }>;
 }) {
   const { organizationId } = await params;
-  const [dbOrg, allDbOrgs] = await Promise.all([
-    getOrganization(organizationId),
-    listOrganizations(),
+  const { doc, docTab } = await searchParams;
+
+  const org = await getOrganization(organizationId);
+  if (!org) notFound();
+
+  const [members, activity, pageViews, topPages, kpis] = await Promise.all([
+    getOrgMembers(organizationId),
+    getOrgActivity(organizationId),
+    getOrgPageViews(organizationId, 30),
+    getTopPages(organizationId, 5),
+    getOrgAnalyticsKpis(organizationId),
   ]);
 
-  if (!dbOrg) notFound();
-
-  const organization = mapOrg(dbOrg);
-  const allOrgs = allDbOrgs.map(mapOrg);
-
-  return <OrgDashboardClient organization={organization} allOrgs={allOrgs} />;
+  return (
+    <OrgDashboardClient
+      org={org}
+      documents={org.documents}
+      organizationId={organizationId}
+      initialOrgTab="overview"
+      initialDocId={doc || null}
+      initialDocTab={docTab || "pages"}
+      members={members}
+      activity={activity}
+      pageViews={pageViews}
+      topPages={topPages}
+      analyticsKpis={kpis}
+    />
+  );
 }

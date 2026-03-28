@@ -10,14 +10,18 @@ type ThemeContextType = {
 const ThemeContext = createContext<ThemeContextType | null>(null);
 
 const ThemeManagerProvider = ({ children }: { children: React.ReactNode }) => {
-  const [mode, setMode] = useState<"light" | "dark">("dark");
+  const [mode, setMode] = useState<"light" | "dark">("light");
 
   useEffect(() => {
     const savedMode = localStorage.getItem("theme") as "dark" | "light" | null;
-    if (!savedMode) return;
-    console.log(savedMode);
-
-    setMode(savedMode);
+    if (savedMode) {
+      setMode(savedMode);
+    } else {
+      const prefersDark = window.matchMedia(
+        "(prefers-color-scheme: dark)",
+      ).matches;
+      setMode(prefersDark ? "dark" : "light");
+    }
   }, []);
 
   useEffect(() => {

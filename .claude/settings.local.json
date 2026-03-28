@@ -59,7 +59,17 @@
       "Bash(ls /Users/victorfreire/Documents/geekapps/geekapps-docs-web/.env*)",
       "Bash(bun -e \":*)",
       "Bash(curl -s \"http://localhost:3000/s/core-api\")",
-      "Bash(curl -s \"http://localhost:3001/s/core-api\")"
+      "Bash(curl -s \"http://localhost:3001/s/core-api\")",
+      "Bash(while read:*)",
+      "Bash(do sed:*)",
+      "Bash(sed -n '136p;137p;138p;139p' /Users/victorfreire/Documents/geekapps/geekapps-docs-web/src/components/docs/org-overview.tsx)",
+      "Bash(sed -n '202p;203p;204p;205p' /Users/victorfreire/Documents/geekapps/geekapps-docs-web/src/components/docs/org-tabs.tsx)",
+      "Bash(sed -i '' 's/formatter={\\(v: number\\) => \\\\[`\\\\${v} views`, \"\"\"\"\\\\]}/formatter={\\(\\(v: unknown\\) => [`${\\(v as number\\)} views`, \"\"\"\"]\\) as never}/g' /Users/victorfreire/Documents/geekapps/geekapps-docs-web/src/components/docs/org-overview.tsx)",
+      "Bash(__NEW_LINE_6865bb04624af09d__ sed:*)",
+      "Bash(grep -r \"bg-\\\\[#\\\\|bg-zinc\\\\|bg-neutral\\\\|bg-gray\\\\|bg-stone\\\\|text-zinc\\\\|text-neutral\\\\|border-zinc\\\\|border-neutral\\\\|#0a0a\\\\|#0f0f\\\\|#1a1a\" /Users/victorfreire/Documents/geekapps/geekapps-docs-web/src/components/doc-site /Users/victorfreire/Documents/geekapps/geekapps-docs-web/src/app/[organizationId]/documents)",
+      "Bash(ls /Users/victorfreire/Documents/geekapps/geekapps-docs-web/src/app/[organizationId]/documents/)",
+      "Bash(ls /Users/victorfreire/Documents/geekapps/geekapps-docs-web/src/app/[organizationId]/)",
+      "Bash(find /Users/victorfreire/Documents/geekapps/geekapps-docs-web -maxdepth 2 -not -path */.* -not -path */node_modules*)"
     ]
   }
 }

@@ -13,9 +13,16 @@ import {
   arrayMove,
   horizontalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { GlobeIcon, PlayIcon, PlusIcon } from "lucide-react";
+import {
+  CheckIcon,
+  GlobeIcon,
+  Loader2Icon,
+  PlayIcon,
+  PlusIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { DocIcon } from "@/lib/doc-site-icons";
+import type { PublishState } from "@/contexts/DocSiteContext";
 import type {
   DocActionButton,
   DocHeaderTab,
@@ -36,7 +43,8 @@ export interface DocHeaderProps {
   onUpdate?: (header: DocSiteConfig["header"]) => void;
   onLogoUpdate?: (src: string | null, text: string) => void;
   onSelectTab?: (tab: DocHeaderTab) => void;
-  onPublish?: () => void;
+  onPublish?: () => Promise<void>;
+  publishState?: PublishState;
   previewHref?: string;
 }
 
@@ -47,6 +55,7 @@ export function DocHeader({
   onLogoUpdate,
   onSelectTab,
   onPublish,
+  publishState = "idle",
   previewHref,
 }: DocHeaderProps) {
   const [activeTabId, setActiveTabId] = useState<string | null>(
@@ -312,10 +321,25 @@ export function DocHeader({
             <button
               type="button"
               onClick={onPublish}
-              className="flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium text-gray-700 dark:text-white transition-colors hover:bg-gray-100 dark:hover:bg-white/10"
+              disabled={publishState === "publishing"}
+              className="flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium text-gray-700 dark:text-white transition-colors hover:bg-gray-100 dark:hover:bg-white/10 disabled:opacity-60"
             >
-              <GlobeIcon className="size-4 text-emerald-400" />
-              Publish
+              {publishState === "publishing" ? (
+                <>
+                  <Loader2Icon className="size-4 animate-spin text-emerald-400" />
+                  Publicando…
+                </>
+              ) : publishState === "published" ? (
+                <>
+                  <CheckIcon className="size-4 text-emerald-400" />
+                  <span className="text-emerald-500">Publicado</span>
+                </>
+              ) : (
+                <>
+                  <GlobeIcon className="size-4 text-emerald-400" />
+                  Publicar
+                </>
+              )}
             </button>
           </>
         )}

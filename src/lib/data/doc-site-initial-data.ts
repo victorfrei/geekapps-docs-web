@@ -5,6 +5,7 @@ import type { DocPage, DocSiteConfig } from "@/lib/doc-site-types";
 type DbDocument = {
   name: string;
   config: unknown;
+  configPublished: unknown;
   pages: {
     id: string;
     slug: string;
@@ -18,13 +19,19 @@ type DbDocument = {
 
 /**
  * Build DocSiteInitialData from a DB document.
- * @param source "content" for editor (draft blocks), "published" for viewer
+ * @param source "draft" for editor (config + content), "published" for viewer (configPublished + published)
  */
 export function buildDocSiteInitialData(
   document: DbDocument,
-  source: "content" | "published",
+  source: "draft" | "published",
 ): DocSiteInitialData {
-  const dbConfig = (document.config ?? {}) as Partial<DocSiteConfig>;
+  const rawConfig =
+    source === "published"
+      ? (document.configPublished ?? document.config ?? {})
+      : (document.config ?? {});
+
+  const dbConfig = rawConfig as Partial<DocSiteConfig>;
+  const blockField = source === "published" ? "published" : "content";
 
   const dbPageBySlug = Object.fromEntries(
     document.pages.map((p) => [p.slug, p]),
@@ -42,7 +49,7 @@ export function buildDocSiteInitialData(
         id: navPage.id,
         slug: navPage.slug,
         title: navPage.title,
-        blocks: (dbPage[source] as EditorBlock[] | null) ?? [],
+        blocks: (dbPage[blockField] as EditorBlock[] | null) ?? [],
       };
     }
   }

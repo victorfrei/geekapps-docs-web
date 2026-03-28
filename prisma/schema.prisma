@@ -12,13 +12,15 @@ datasource db {
 // ─── Organizations ────────────────────────────────────────────────────────────
 
 model Organizations {
-  id          String      @id @default(cuid())
-  name        String
-  slug        String      @unique
-  description String      @default("")
-  documents   Documents[]
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  id           String         @id @default(cuid())
+  name         String
+  slug         String         @unique
+  description  String         @default("")
+  documents    Documents[]
+  members      Members[]
+  activityLogs ActivityLogs[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
 }
 
 // ─── Documents (formerly Project) ────────────────────────────────────────────
@@ -38,6 +40,8 @@ model Documents {
   organizationId   String
   organization     Organizations @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   pages            Pages[]
+  activityLogs     ActivityLogs[]
+  pageViews        PageViews[]
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 }
@@ -45,6 +49,65 @@ model Documents {
 enum Environment {
   Sandbox
   Production
+}
+
+// ─── Members ──────────────────────────────────────────────────────────────────
+
+model Members {
+  id             String        @id @default(cuid())
+  name           String
+  email          String
+  role           MemberRole    @default(viewer)
+  organizationId String
+  organization   Organizations @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime      @default(now())
+
+  @@unique([organizationId, email])
+}
+
+enum MemberRole {
+  owner
+  admin
+  editor
+  viewer
+}
+
+// ─── ActivityLogs ─────────────────────────────────────────────────────────────
+
+model ActivityLogs {
+  id           String        @id @default(cuid())
+  action       String
+  source       String        @default("dashboard-editor")
+  status       ActivityStatus @default(success)
+  filesChanged String[]
+  log          String[]
+  memberName   String
+  organizationId String
+  organization   Organizations @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  documentId   String?
+  document     Documents?    @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  createdAt    DateTime      @default(now())
+}
+
+enum ActivityStatus {
+  success
+  pending
+  failed
+}
+
+// ─── PageViews ────────────────────────────────────────────────────────────────
+// Daily aggregate — one row per document per day.
+
+model PageViews {
+  id         String    @id @default(cuid())
+  date       DateTime  @db.Date
+  views      Int       @default(0)
+  visitors   Int       @default(0)
+  searches   Int       @default(0)
+  documentId String
+  document   Documents @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, date])
 }
 
 // ─── Pages ────────────────────────────────────────────────────────────────────

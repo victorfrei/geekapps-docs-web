@@ -18,7 +18,7 @@ export default async function ProjectPreviewPage({
   if (!organization || !document) notFound();
 
   // Preview shows draft content (not published snapshot)
-  const initialData = buildDocSiteInitialData(document, "content");
+  const initialData = buildDocSiteInitialData(document, "draft");
 
   return <DocSiteViewerPage projectId={documentId} initialData={initialData} />;
 }
